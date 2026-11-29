@@ -109,9 +109,12 @@ export default function AdminFeedbackPage() {
                 {fb.comment || <span className="italic text-zinc-500">No written comment</span>}
               </p>
 
-              <div className="flex gap-3 text-[11px] text-zinc-400">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
                 <span>Food: {fb.foodRating || fb.rating}★</span>
                 <span>Service: {fb.serviceRating || fb.rating}★</span>
+                {fb.issueCategory && fb.issueCategory !== 'NONE' && (
+                  <Badge tone="red">Issue: {fb.issueCategory.replace('_', ' ')}</Badge>
+                )}
                 <span>{new Date(fb.createdAt).toLocaleDateString('en-IN')}</span>
               </div>
 

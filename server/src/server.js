@@ -6,16 +6,21 @@ import helmet from 'helmet';
 import mongoSanitize from 'express-mongo-sanitize';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
+import cron from 'node-cron';
 import { env } from './config/env.js';
 import { connectDB } from './config/db.js';
 import { initSocket } from './sockets/index.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
 import { sanitizeXss } from './middleware/sanitizeXss.js';
+import { enforceTenantStatus } from './middleware/enforceTenantStatus.js';
+import { attachImpersonationContext } from './middleware/impersonationGuard.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { startAutoConfirmScheduler } from './services/autoConfirm.scheduler.js';
 import { startLateOrderScheduler } from './services/lateOrder.scheduler.js';
 import { startDailySummaryScheduler } from './services/dailySummary.scheduler.js';
+import { runBillingLifecycleJob } from './services/billingJob.service.js';
+import { runWithTenant } from './context/tenantContext.js';
 import v1Routes from './routes/index.js';
 
 const app = express();
@@ -23,7 +28,6 @@ const httpServer = http.createServer(app);
 
 initSocket(httpServer);
 
-// Security Hardening: Helmet CSP, Strict CORS, NoSQL Sanitization, XSS Sanitization, Body Limits
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -70,10 +74,14 @@ app.use(mongoSanitize({ replaceWith: '_' }));
 app.use(sanitizeXss);
 app.use(cookieParser());
 
+app.use((req, _res, next) => {
+  runWithTenant(null, () => next());
+});
+
 app.use('/uploads', express.static(path.resolve('uploads')));
 
 app.use('/api', apiLimiter);
-app.use('/api/v1', v1Routes);
+app.use('/api/v1', attachImpersonationContext, enforceTenantStatus, v1Routes);
 
 app.use(notFound);
 app.use(errorHandler);
@@ -83,6 +91,13 @@ const startServer = async () => {
   startAutoConfirmScheduler();
   startLateOrderScheduler();
   startDailySummaryScheduler();
+  cron.schedule('0 2 * * *', async () => {
+    try {
+      await runBillingLifecycleJob();
+    } catch (e) {
+      console.error('⚠️ Billing cron error:', e.message);
+    }
+  });
   httpServer.listen(env.PORT, () => {
     console.log(`🚀 Aapka Waiter Server running on http://localhost:${env.PORT} [${env.NODE_ENV}]`);
   });

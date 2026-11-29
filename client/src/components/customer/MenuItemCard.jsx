@@ -92,6 +92,21 @@ export default function MenuItemCard({ item, language = 'en', currency = 'INR', 
               </span>
             )}
 
+            {item.sweetLevel > 0 && (
+              <span
+                className="inline-flex items-center gap-0.5 rounded-md bg-pink-500/15 border border-pink-500/30 px-1.5 py-0.5 text-[10px] font-bold text-pink-300"
+                title={`Sweetness ${item.sweetLevel}/3`}
+              >
+                🍯 {item.sweetLevel}/3
+              </span>
+            )}
+
+            {item.calories > 0 && (
+              <span className="text-[11px] text-zinc-400">
+                {item.calories} kcal
+              </span>
+            )}
+
             {item.prepTimeMin && (
               <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500">
                 <Clock className="h-3 w-3" />

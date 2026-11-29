@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const branchSchema = new mongoose.Schema(
   {
@@ -20,5 +21,8 @@ const branchSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+branchSchema.index({ restaurantId: 1, name: 1 }, { unique: true });
+branchSchema.plugin(tenantScopePlugin);
 
 export const Branch = mongoose.model('Branch', branchSchema);

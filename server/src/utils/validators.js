@@ -36,6 +36,7 @@ export const createStaffSchema = z.object({
     role: z.enum(['superadmin', 'admin', 'waiter', 'kitchen', 'cashier']),
     branchId: objectIdSchema.optional(),
     assignedTables: z.array(objectIdSchema).optional().default([]),
+    allowedScreens: z.array(z.string()).optional(),
   }),
 });
 
@@ -46,11 +47,13 @@ export const updateStaffSchema = z.object({
   body: z
     .object({
       name: z.string().min(2).max(80).trim().optional(),
+      email: z.string().email('Valid email is required').transform((v) => v.trim().toLowerCase()).optional(),
       phone: z.string().max(20).trim().optional(),
       password: z.string().min(8).max(64).optional(),
       role: z.enum(['superadmin', 'admin', 'waiter', 'kitchen', 'cashier']).optional(),
       isActive: z.boolean().optional(),
       assignedTables: z.array(objectIdSchema).optional(),
+      allowedScreens: z.array(z.string()).optional(),
     })
     .refine((data) => Object.keys(data).length > 0, {
       message: 'At least one field must be provided for update',
@@ -131,6 +134,11 @@ export const createMenuItemSchema = z.object({
     isVegan: z.boolean().optional().default(false),
     isJain: z.boolean().optional().default(false),
     spiceLevel: z.number().int().min(0).max(3).optional().default(0),
+    sweetLevel: z.number().int().min(0).max(3).optional().default(0),
+    calories: z.number().min(0).optional().default(0),
+    servingSize: z.string().trim().optional().default(''),
+    chefNote: z.string().trim().optional().default(''),
+    ingredientsList: z.array(z.string().trim()).optional().default([]),
     allergens: z.array(z.string().trim()).optional().default([]),
     prepTimeMin: z.number().int().min(1).optional().default(12),
     variants: z.array(variantItemSchema).optional().default([]),
@@ -155,6 +163,11 @@ export const updateMenuItemSchema = z.object({
       isVegan: z.boolean().optional(),
       isJain: z.boolean().optional(),
       spiceLevel: z.number().int().min(0).max(3).optional(),
+      sweetLevel: z.number().int().min(0).max(3).optional(),
+      calories: z.number().min(0).optional(),
+      servingSize: z.string().trim().optional(),
+      chefNote: z.string().trim().optional(),
+      ingredientsList: z.array(z.string().trim()).optional(),
       allergens: z.array(z.string().trim()).optional(),
       prepTimeMin: z.number().int().min(1).optional(),
       variants: z.array(variantItemSchema).optional(),

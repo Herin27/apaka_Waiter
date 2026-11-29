@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const stockMovementSchema = new mongoose.Schema(
   {
@@ -18,6 +19,12 @@ const stockMovementSchema = new mongoose.Schema(
 
 const ingredientSchema = new mongoose.Schema(
   {
+    restaurantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Restaurant',
+      required: true,
+      index: true,
+    },
     branchId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Branch',
@@ -35,6 +42,7 @@ const ingredientSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-ingredientSchema.index({ branchId: 1, name: 1 }, { unique: true });
+ingredientSchema.index({ restaurantId: 1, branchId: 1, name: 1 }, { unique: true });
+ingredientSchema.plugin(tenantScopePlugin);
 
 export const Ingredient = mongoose.model('Ingredient', ingredientSchema);

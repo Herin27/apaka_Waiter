@@ -6,21 +6,30 @@ const escapeHtmlEntities = (str) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#x27;');
 
-const sanitizeValue = (value) => {
+const PASSWORD_KEYS = new Set([
+  'password',
+  'currentPassword',
+  'newPassword',
+  'confirmPassword',
+]);
+
+const sanitizeValue = (value, key = '') => {
+  if (PASSWORD_KEYS.has(key)) {
+    return value;
+  }
   if (typeof value === 'string') {
-    // Strip script tags and event handlers, escape angle brackets
     const stripped = value
       .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
       .replace(/on\w+\s*=\s*(['"]).*?\1/gi, '');
     return escapeHtmlEntities(stripped);
   }
   if (Array.isArray(value)) {
-    return value.map(sanitizeValue);
+    return value.map((item) => sanitizeValue(item));
   }
   if (value && typeof value === 'object') {
     const clean = {};
     for (const [k, v] of Object.entries(value)) {
-      clean[k] = sanitizeValue(v);
+      clean[k] = sanitizeValue(v, k);
     }
     return clean;
   }

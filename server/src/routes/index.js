@@ -17,6 +17,9 @@ import adminRoutes from './admin.routes.js';
 import analyticsRoutes from './analytics.routes.js';
 import aiRoutes from './ai.routes.js';
 import superadminRoutes from './superadmin.routes.js';
+import billingRoutes from './billing.routes.js';
+import dataInspectionRoutes from './dataInspection.routes.js';
+import onboardingAndPlatformRoutes from './onboardingAndPlatform.routes.js';
 
 const router = Router();
 
@@ -35,8 +38,11 @@ router.use('/coupons', couponRoutes);
 router.use('/bill', billRoutes);
 router.use('/reports', reportRoutes);
 router.use('/admin', adminRoutes);
+router.use('/', superadminRoutes);
 router.use('/', analyticsRoutes);
 router.use('/', aiRoutes);
-router.use('/', superadminRoutes);
+router.use('/', billingRoutes);
+router.use('/', dataInspectionRoutes);
+router.use('/', onboardingAndPlatformRoutes);
 
 export default router;

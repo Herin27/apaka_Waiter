@@ -133,19 +133,29 @@ export default function CustomerMenuPage() {
       setCategories(menuData.categories || []);
       setItems(menuData.items || []);
 
+      const currentState = useSessionStore.getState();
+      const activeToken = currentState.sessionToken;
       const isSameQr =
-        sessionToken && storedSlug === branchSlug && storedQrToken === qrToken;
+        activeToken &&
+        currentState.branchSlug === branchSlug &&
+        currentState.qrToken === qrToken;
 
       if (isSameQr) {
         try {
-          const cartRes = await api.get('/public/session/cart');
+          localStorage.setItem('aw_session_token', activeToken);
+          const cartRes = await api.get('/public/session/cart', {
+            headers: { 'x-session-token': activeToken },
+          });
           setCart(cartRes.data.data.cart, cartRes.data.data.subtotal);
           setTable(menuData.table);
-          await fetchSessionOrders();
+          const ordRes = await api.get('/public/orders', {
+            headers: { 'x-session-token': activeToken },
+          }).catch(() => null);
+          setOrders(ordRes?.data?.data?.orders || []);
           setBootState('ready');
           return;
         } catch {
-          // Stored session expired or closed
+          // Stored session expired or closed -> start a fresh session below
         }
       }
 
@@ -155,6 +165,9 @@ export default function CustomerMenuPage() {
       });
 
       const started = startRes.data.data;
+      if (started.sessionToken) {
+        localStorage.setItem('aw_session_token', started.sessionToken);
+      }
       setSession({
         sessionToken: started.sessionToken,
         session: started.session,
@@ -163,7 +176,11 @@ export default function CustomerMenuPage() {
         branchSlug,
         qrToken,
       });
-      setOrders([]);
+
+      const ordRes = await api.get('/public/orders', {
+        headers: { 'x-session-token': started.sessionToken },
+      }).catch(() => null);
+      setOrders(ordRes?.data?.data?.orders || []);
       setBootState('ready');
     } catch (err) {
       const msg =
@@ -175,13 +192,9 @@ export default function CustomerMenuPage() {
   }, [
     branchSlug,
     qrToken,
-    sessionToken,
-    storedSlug,
-    storedQrToken,
     setSession,
     setCart,
     setTable,
-    fetchSessionOrders,
   ]);
 
   useEffect(() => {

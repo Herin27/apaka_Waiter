@@ -1,7 +1,9 @@
 import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
-import { User, TableSession } from '../models/index.js';
+import { User, TableSession, Branch } from '../models/index.js';
+import { withoutTenantScope } from '../context/tenantContext.js';
+import { getCachedRestaurantStatus } from '../services/tenantStatusCache.service.js';
 
 let ioInstance = null;
 
@@ -14,7 +16,6 @@ export const initSocket = (httpServer) => {
     },
   });
 
-  // Authenticate Staff JWT or Customer sessionToken on handshake
   ioInstance.use(async (socket, next) => {
     try {
       const auth = socket.handshake.auth || {};
@@ -27,24 +28,41 @@ export const initSocket = (httpServer) => {
 
       if (staffToken) {
         const decoded = jwt.verify(staffToken, env.JWT_SECRET);
+
         if (decoded.type === 'CUSTOMER_SESSION') {
-          const session = await TableSession.findById(decoded.sessionId);
+          const session = await withoutTenantScope(async () =>
+            TableSession.findById(decoded.sessionId)
+          );
           if (!session || session.status !== 'OPEN') {
             return next(new Error('Unauthorized: Session closed or invalid'));
           }
+          if (session.restaurantId) {
+            const st = await getCachedRestaurantStatus(session.restaurantId);
+            if (st && ['SUSPENDED', 'CANCELLED'].includes(st.effectiveStatus)) {
+              return next(new Error('TENANT_SUSPENDED: Restaurant subscription is paused'));
+            }
+          }
           socket.data.actorType = 'CUSTOMER';
+          socket.data.restaurantId = session.restaurantId ? session.restaurantId.toString() : null;
           socket.data.sessionId = session._id.toString();
           socket.data.guestId = decoded.guestId;
           return next();
         }
 
-        const user = await User.findById(decoded.sub);
+        const user = await withoutTenantScope(async () => User.findById(decoded.sub));
         if (!user || !user.isActive) {
           return next(new Error('Unauthorized: Staff account inactive or missing'));
+        }
+        if (user.role !== 'superadmin' && user.restaurantId) {
+          const st = await getCachedRestaurantStatus(user.restaurantId);
+          if (st && ['SUSPENDED', 'CANCELLED'].includes(st.effectiveStatus)) {
+            return next(new Error('TENANT_SUSPENDED: Restaurant subscription is paused'));
+          }
         }
         socket.data.actorType = 'STAFF';
         socket.data.userId = user._id.toString();
         socket.data.role = user.role;
+        socket.data.restaurantId = user.restaurantId ? user.restaurantId.toString() : null;
         socket.data.branchId = user.branchId ? user.branchId.toString() : null;
         return next();
       }
@@ -54,11 +72,20 @@ export const initSocket = (httpServer) => {
         if (decoded.type !== 'CUSTOMER_SESSION' || !decoded.sessionId) {
           return next(new Error('Unauthorized: Invalid sessionToken'));
         }
-        const session = await TableSession.findById(decoded.sessionId);
+        const session = await withoutTenantScope(async () =>
+          TableSession.findById(decoded.sessionId)
+        );
         if (!session || session.status !== 'OPEN') {
           return next(new Error('Unauthorized: Session closed or invalid'));
         }
+        if (session.restaurantId) {
+          const st = await getCachedRestaurantStatus(session.restaurantId);
+          if (st && ['SUSPENDED', 'CANCELLED'].includes(st.effectiveStatus)) {
+            return next(new Error('TENANT_SUSPENDED: Restaurant subscription is paused'));
+          }
+        }
         socket.data.actorType = 'CUSTOMER';
+        socket.data.restaurantId = session.restaurantId ? session.restaurantId.toString() : null;
         socket.data.sessionId = session._id.toString();
         socket.data.guestId = decoded.guestId;
         return next();
@@ -71,47 +98,91 @@ export const initSocket = (httpServer) => {
   });
 
   ioInstance.on('connection', (socket) => {
-    const { actorType, branchId, sessionId, role } = socket.data;
+    const { actorType, restaurantId, branchId, sessionId, role } = socket.data;
 
-    if (actorType === 'STAFF' && branchId) {
-      socket.join(`branch:${branchId}`);
-      console.log(`🔌 Staff socket connected (${role}) -> joined branch:${branchId}`);
+    if (actorType === 'STAFF') {
+      if (role === 'superadmin') {
+        socket.join('super');
+      }
+      if (restaurantId) {
+        socket.join(`restaurant:${restaurantId}`);
+      }
+      if (branchId) {
+        socket.join(`branch:${branchId}`);
+      }
     } else if (actorType === 'CUSTOMER' && sessionId) {
       socket.join(`session:${sessionId}`);
-      console.log(`🔌 Customer socket connected -> joined session:${sessionId}`);
     }
 
-    // Optional manual room join with ownership verification
-    socket.on('join:branch', (requestedBranchId) => {
+    socket.on('join:restaurant', (requestedRestaurantId, ack) => {
       if (
         actorType === 'STAFF' &&
-        requestedBranchId &&
-        (role === 'superadmin' || String(requestedBranchId) === String(branchId))
+        requestedRestaurantId &&
+        (role === 'superadmin' || String(requestedRestaurantId) === String(restaurantId))
+      ) {
+        socket.join(`restaurant:${requestedRestaurantId}`);
+        ack?.({ ok: true });
+      } else {
+        ack?.({ ok: false, error: 'Forbidden: Cross-tenant restaurant room denied' });
+      }
+    });
+
+    socket.on('join:branch', async (requestedBranchId, ack) => {
+      if (actorType !== 'STAFF' || !requestedBranchId) {
+        return ack?.({ ok: false, error: 'Forbidden' });
+      }
+      if (role === 'superadmin') {
+        socket.join(`branch:${requestedBranchId}`);
+        return ack?.({ ok: true });
+      }
+      const branch = await withoutTenantScope(async () =>
+        Branch.findById(requestedBranchId).select('restaurantId').lean()
+      );
+      if (
+        branch &&
+        String(branch.restaurantId) === String(restaurantId) &&
+        (!branchId || String(branchId) === String(requestedBranchId))
       ) {
         socket.join(`branch:${requestedBranchId}`);
+        return ack?.({ ok: true });
       }
+      return ack?.({ ok: false, error: 'Forbidden: Cross-tenant branch room denied' });
     });
 
-    socket.on('join:session', (requestedSessionId) => {
-      if (
-        (actorType === 'CUSTOMER' && String(requestedSessionId) === String(sessionId)) ||
-        actorType === 'STAFF'
-      ) {
-        socket.join(`session:${requestedSessionId}`);
+    socket.on('join:session', async (requestedSessionId, ack) => {
+      if (!requestedSessionId) return ack?.({ ok: false, error: 'Invalid session' });
+
+      if (actorType === 'CUSTOMER') {
+        if (String(requestedSessionId) === String(sessionId)) {
+          socket.join(`session:${requestedSessionId}`);
+          return ack?.({ ok: true });
+        }
+        return ack?.({ ok: false, error: 'Forbidden: Cross-session room denied' });
       }
+
+      if (actorType === 'STAFF') {
+        if (role === 'superadmin') {
+          socket.join(`session:${requestedSessionId}`);
+          return ack?.({ ok: true });
+        }
+        const sess = await withoutTenantScope(async () =>
+          TableSession.findById(requestedSessionId).select('restaurantId').lean()
+        );
+        if (sess && String(sess.restaurantId) === String(restaurantId)) {
+          socket.join(`session:${requestedSessionId}`);
+          return ack?.({ ok: true });
+        }
+      }
+      return ack?.({ ok: false, error: 'Forbidden: Cross-tenant session room denied' });
     });
 
-    socket.on('disconnect', () => {
-      console.log(`🔌 Socket disconnected: ${socket.id}`);
-    });
+    socket.on('disconnect', () => {});
   });
 
   return ioInstance;
 };
 
-export const getIO = () => {
-  return ioInstance;
-};
+export const getIO = () => ioInstance;
 
 export const emitToBranch = (branchId, event, payload) => {
   if (!ioInstance || !branchId) return;
@@ -121,4 +192,36 @@ export const emitToBranch = (branchId, event, payload) => {
 export const emitToSession = (sessionId, event, payload) => {
   if (!ioInstance || !sessionId) return;
   ioInstance.to(`session:${String(sessionId)}`).emit(event, payload);
+};
+
+export const emitToRestaurant = (restaurantId, event, payload) => {
+  if (!ioInstance || !restaurantId) return;
+  ioInstance.to(`restaurant:${String(restaurantId)}`).emit(event, payload);
+};
+
+export const emitToSuper = (event, payload) => {
+  if (!ioInstance) return;
+  ioInstance.to('super').emit(event, payload);
+};
+
+// Emit tenant:suspended and disconnect active sockets belonging to a suspended restaurant
+export const disconnectRestaurantSockets = async (restaurantId, payload = {}) => {
+  if (!ioInstance || !restaurantId) return;
+  const targetRestId = String(restaurantId);
+
+  ioInstance.to(`restaurant:${targetRestId}`).emit('tenant:suspended', payload);
+
+  const sessions = await withoutTenantScope(async () =>
+    TableSession.find({ restaurantId: targetRestId, status: 'OPEN' }).select('_id').lean()
+  );
+  for (const s of sessions) {
+    ioInstance.to(`session:${String(s._id)}`).emit('tenant:suspended', payload);
+  }
+
+  const allSockets = await ioInstance.fetchSockets();
+  for (const sock of allSockets) {
+    if (String(sock.data?.restaurantId || '') === targetRestId) {
+      sock.disconnect(true);
+    }
+  }
 };

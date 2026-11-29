@@ -13,6 +13,10 @@ import {
   Users,
   BarChart3,
   Smartphone,
+  ShieldCheck,
+  Clock,
+  Gamepad2,
+  Star,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import BrandLogo from '../components/common/BrandLogo';
@@ -23,77 +27,101 @@ import api from '../api/axios';
 const STEPS = [
   {
     num: '01',
-    title: 'Scan',
-    desc: 'Guests scan the table QR code with any smartphone camera — no app download or login required.',
+    title: 'Scan Table QR',
+    desc: 'Guests scan the smart QR stand with any phone camera — zero app install or signup friction.',
   },
   {
     num: '02',
-    title: 'Order',
-    desc: 'Friends build a live shared table cart together in English, Hindi, or Gujarati and send straight to KDS.',
+    title: 'Order & Play While Waiting',
+    desc: 'Guests customize spice, sweetness & add-ons, send tickets straight to KDS, and enjoy mind-fresh mini-games.',
   },
   {
     num: '03',
-    title: 'Enjoy',
-    desc: 'Track live kitchen preparation, call waiters with one tap, and split or pay the GST bill seamlessly.',
+    title: 'Split Bill & Instant Review',
+    desc: 'Pay via UPI, Cash, Card, or Razorpay, download GST PDF invoices, and share instant dining feedback.',
   },
 ];
 
 const FEATURES = [
-  { title: '3D Live Floor Map', desc: 'Real-time table states and glowing Kitchen-to-Table order beams.', icon: Sparkles },
-  { title: 'Shared Group Cart', desc: 'Multiple guests at one table add and edit items simultaneously.', icon: Users },
-  { title: 'Station Kitchen KDS', desc: 'Dedicated Kitchen, Bar & Pastry tickets with timers and 80mm KOT.', icon: ChefHat },
-  { title: 'Split & GST Billing', desc: 'Equal or guest split, coupons, Razorpay checkout, and PDF invoices.', icon: Receipt },
-  { title: 'Offline PWA Queue', desc: 'Resilient offline caching and queued staff actions on reconnect.', icon: Smartphone },
-  { title: 'Analytics & AI', desc: 'Peak-hour heatmaps, inventory auto-deduction, and voice ordering.', icon: BarChart3 },
+  { title: 'Live Floor & QR Engine', desc: 'Real-time table status, instant QR generation & rotation, and table transfers.', icon: QrCode },
+  { title: 'Shared Group Cart', desc: 'Multiple guests at the same table add, edit, and track dishes together live.', icon: Users },
+  { title: 'Station Kitchen KDS', desc: 'Dedicated Kitchen, Bar & Pastry displays with prep timers and 80mm thermal KOT.', icon: ChefHat },
+  { title: 'Cashier POS & GST Bills', desc: 'Promo coupons, split checks, mixed tender settlement, refunds & daily Z-Reports.', icon: Receipt },
+  { title: 'Role & Screen Permissions', desc: 'Control exact screens per hotel and per staff member (Admin, Waiter, Kitchen, Cashier).', icon: ShieldCheck },
+  { title: 'Owner Analytics & Reviews', desc: 'Peak-hour trends, completed-order issue tracking, and daily AI business briefings.', icon: BarChart3 },
 ];
 
 const ROLES = [
-  { role: 'Customer', desc: 'Scan QR, browse multilingual menu, shared cart, live tracker & bill pay.' },
-  { role: 'Waiter', desc: 'Confirm/edit orders, serve ready dishes, handle calls, transfer/close tables.' },
-  { role: 'Kitchen', desc: 'Station KDS board, elapsed timers, 10s undo, stock toggle & 80mm KOT.' },
-  { role: 'Cashier', desc: 'Open table bills, coupons, split/mixed payments, PDF invoices & Z-report.' },
-  { role: 'Owner / Admin', desc: 'Floor editor, menu & CSV, staff roles, inventory, loyalty & analytics.' },
+  { role: 'Customer QR', desc: 'Multilingual menu (EN/HI/GU), spice & sweetness profile, shared cart, lounge games & bill pay.' },
+  { role: 'Waiter Floor', desc: 'Approve/edit table orders, serve ready dishes, respond to waiter calls & transfer tables.' },
+  { role: 'Kitchen KDS', desc: 'Live station tickets, elapsed prep timers, 10s undo, and instant out-of-stock toggles.' },
+  { role: 'Cashier POS', desc: 'Open table bills, coupon discounts, split/mixed payments, GST PDF invoices & Z-Report.' },
+  { role: 'Hotel Owner', desc: 'Menu & photo studio, floor layout, staff IDs & screen access, past/current orders & reviews.' },
 ];
 
 const PLANS = [
   {
-    name: 'Starter',
-    price: '₹1,499',
+    code: 'STARTER',
+    name: 'Starter Cafe',
+    setupFee: '₹12,000',
+    price: '₹499',
     period: '/month',
-    desc: 'Ideal for single-outlet cafes & bistros up to 15 tables.',
-    features: ['Up to 15 QR Tables', 'Live Shared Cart & Tracker', 'Kitchen KDS & 80mm KOT', 'GST PDF Invoices'],
+    desc: 'One-time ₹12,000 full website & QR setup + ₹499/month for cafes & quick-service outlets.',
+    features: [
+      '14-Day Free Trial Included',
+      'Up to 15 Smart QR Tables',
+      'Customer QR Menu + Shared Cart',
+      'Waiter, Kitchen KDS & Cashier POS',
+      'GST PDF Receipts & Z-Reports',
+    ],
     highlighted: false,
   },
   {
-    name: 'Growth',
-    price: '₹2,999',
+    code: 'GROWTH',
+    name: 'Growth Restaurant',
+    setupFee: '₹12,000',
+    price: '₹999',
     period: '/month',
-    desc: 'Built for busy restaurants wanting AI voice ordering, loyalty & analytics.',
-    features: ['Unlimited Tables & Floor Map', 'AI Voice Order & Upsells', 'Inventory & Recipe Auto-Deduct', '30-Day Analytics & Loyalty'],
+    desc: 'One-time ₹12,000 setup + ₹999/month for full-service restaurants wanting analytics & loyalty.',
+    features: [
+      '14-Day Free Trial Included',
+      'Up to 40 QR Tables & 3 Branches',
+      'Live Floor Editor & Inventory Tracking',
+      'Promo Coupons, Customer Loyalty & Reviews',
+      'Custom Staff Screen Permissions',
+    ],
     highlighted: true,
   },
   {
-    name: 'Enterprise',
-    price: 'Custom',
-    period: '',
-    desc: 'Multi-branch hospitality groups with superadmin governance & priority support.',
-    features: ['Multi-Branch & Superadmin', 'Custom Webhooks & ERP Export', 'Dedicated Onboarding', '99.9% Uptime SLA'],
+    code: 'PRO',
+    name: 'Pro Hospitality',
+    setupFee: '₹12,000',
+    price: '₹1,999',
+    period: '/month',
+    desc: 'One-time ₹12,000 setup + ₹1,999/month with AI voice ordering, unlimited tables & custom domain.',
+    features: [
+      '14-Day Free Trial Included',
+      'Unlimited Tables, Staff & Branches',
+      'AI Voice Ordering & Smart Upsells',
+      'Custom Domain & White-Label Ready',
+      'Priority HeryxStudio Support',
+    ],
     highlighted: false,
   },
 ];
 
 const FAQS = [
   {
-    q: 'Do customers need to install an app or create an account?',
-    a: 'No. Customers simply scan the table QR code in their camera or browser to start a live table session immediately.',
+    q: 'How does pricing work for a new hotel or restaurant?',
+    a: 'Every hotel starts with a 14-day free trial. There is a one-time ₹12,000 setup & onboarding fee, followed by a simple monthly subscription starting at just ₹499/month.',
   },
   {
-    q: 'What happens if internet drops mid-service?',
-    a: 'Menus are cached via PWA service workers and staff status updates queue automatically in IndexedDB to sync on reconnect.',
+    q: 'Can we restrict which screens each staff member can access?',
+    a: 'Yes. Both the Super Admin and Hotel Owner can assign exact screen permissions (such as Kitchen + Waiter + Admin only) per package and per individual user account.',
   },
   {
-    q: 'Does it support split bills, coupons, and Razorpay payments?',
-    a: 'Yes. Bills support promo coupons, equal or guest splits, mixed Cash/UPI/Card payments, Razorpay test & live checkout, and GST PDFs.',
+    q: 'Do customers need to install an app to order?',
+    a: 'No. Customers scan the table QR code in any smartphone browser to browse dishes with ingredients, spice/sweetness levels, play mini-games while waiting, and pay or review.',
   },
 ];
 
@@ -104,7 +132,7 @@ export default function LandingPage() {
     email: '',
     phone: '',
     restaurantName: '',
-    tablesCount: 12,
+    tablesCount: 15,
     planInterest: 'GROWTH',
     notes: '',
   });
@@ -125,7 +153,7 @@ export default function LandingPage() {
         email: '',
         phone: '',
         restaurantName: '',
-        tablesCount: 12,
+        tablesCount: 15,
         planInterest: 'GROWTH',
         notes: '',
       });
@@ -142,6 +170,11 @@ export default function LandingPage() {
       <header className="sticky top-0 z-30 glass-surface border-b border-border-subtle">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <BrandLogo size="md" />
+          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-zinc-300">
+            <a href="#features" className="hover:text-white transition">Features</a>
+            <a href="#pricing" className="hover:text-white transition">Pricing</a>
+            <a href="#faq" className="hover:text-white transition">FAQ</a>
+          </nav>
           <div className="flex items-center gap-2.5">
             <Link to="/demo">
               <Button variant="secondary" size="sm">
@@ -151,7 +184,7 @@ export default function LandingPage() {
             </Link>
             <Link to="/login">
               <Button variant="primary" size="sm">
-                Staff Login
+                Hotel Login
                 <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
@@ -160,7 +193,7 @@ export default function LandingPage() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12 space-y-20">
-        {/* Hero with Animated Mini Floor Map Preview */}
+        {/* Hero */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
@@ -168,67 +201,107 @@ export default function LandingPage() {
             transition={{ duration: 0.45 }}
             className="lg:col-span-6 space-y-6"
           >
-            <Badge tone="orange">QR Table Ordering • KDS • Billing • AI</Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="orange">14-Day Free Trial • ₹499/mo Onwards</Badge>
+              <Badge tone="green">By HeryxStudio</Badge>
+            </div>
 
-            <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-tight">
-              <span className="text-white">Aapka</span>{' '}
-              <span className="text-accent">waiter</span>
+            <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.08]">
+              <span className="text-white">Smart QR Dining &amp;</span>{' '}
+              <span className="text-accent">Restaurant OS</span>
             </h1>
 
             <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-xl">
-              Turn every restaurant table into an instant, shared ordering experience synced live
-              with your floor map, kitchen display system, and cashier billing desk.
+              Delight every guest with instant QR ordering, rich dish profiles, waiting-time
+              mini-games, and post-order reviews—all synced live with your Waiter, Kitchen KDS,
+              and Cashier POS.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <a href="#request-demo">
                 <Button size="lg">
-                  Request a Demo
+                  Start 14-Day Free Trial
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </a>
               <Link to="/demo">
                 <Button variant="secondary" size="lg">
-                  Try Interactive Table Demo
+                  Try Live QR Table
                 </Button>
               </Link>
             </div>
+
+            <div className="grid grid-cols-3 gap-4 pt-3 border-t border-border-subtle text-xs">
+              <div>
+                <p className="text-lg font-black text-white">&lt; 3 sec</p>
+                <p className="text-zinc-400">QR to Menu Load</p>
+              </div>
+              <div>
+                <p className="text-lg font-black text-accent">₹12,000</p>
+                <p className="text-zinc-400">One-Time Setup</p>
+              </div>
+              <div>
+                <p className="text-lg font-black text-emerald-400">₹499/mo</p>
+                <p className="text-zinc-400">Starter Subscription</p>
+              </div>
+            </div>
           </motion.div>
 
-          {/* Animated Floor Map Hero Visual */}
+          {/* Animated Live Floor & Guest Experience Preview */}
           <div className="lg:col-span-6">
-            <Card glow className="p-5 relative overflow-hidden">
-              <div className="rounded-2xl bg-surface-2 border border-accent/40 py-2 px-4 text-center text-[11px] font-black tracking-[0.2em] uppercase text-accent mb-6">
-                KITCHEN &amp; PASS COUNTER
+            <Card glow className="p-5 relative overflow-hidden space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-black tracking-[0.18em] uppercase text-accent">
+                  LIVE KITCHEN &amp; TABLE SYNC
+                </span>
+                <Badge tone="green">Realtime Socket</Badge>
               </div>
 
-              <div className="grid grid-cols-3 gap-4 py-4">
+              <div className="grid grid-cols-3 gap-3.5">
                 {[
-                  { name: 'T1', status: 'WAITING', color: 'border-amber-400 bg-amber-500/15 text-amber-200' },
-                  { name: 'T2', status: 'PREPARING', color: 'border-accent bg-accent/20 text-orange-200' },
-                  { name: 'T3', status: 'READY', color: 'border-emerald-400 bg-emerald-500/20 text-emerald-200 animate-pulse' },
+                  { name: 'Table T1', status: 'ORDERING', meta: '3 Guests • Cart ₹640', color: 'border-amber-400 bg-amber-500/15 text-amber-200' },
+                  { name: 'Table T2', status: 'PREPARING', meta: 'ETA 08:30 • Mini-Game', color: 'border-accent bg-accent/20 text-orange-200' },
+                  { name: 'Table T3', status: 'SERVED', color: 'border-emerald-400 bg-emerald-500/20 text-emerald-200', meta: '5★ Review Logged' },
                 ].map((tbl, idx) => (
                   <motion.div
                     key={tbl.name}
                     animate={{ y: [0, -4, 0] }}
                     transition={{ duration: 2.6, repeat: Infinity, delay: idx * 0.35 }}
-                    className={`flex flex-col items-center justify-center h-24 rounded-2xl border-2 ${tbl.color}`}
+                    className={`flex flex-col items-center justify-center p-3 text-center rounded-2xl border-2 ${tbl.color}`}
                   >
-                    <span className="text-base font-black">{tbl.name}</span>
+                    <span className="text-sm font-black">{tbl.name}</span>
                     <span className="text-[10px] font-bold uppercase mt-1">{tbl.status}</span>
+                    <span className="text-[10px] opacity-80 mt-1">{tbl.meta}</span>
                   </motion.div>
                 ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 pt-1 text-xs">
+                <div className="rounded-xl bg-surface-2 p-3 flex items-center gap-2.5">
+                  <Gamepad2 className="h-4 w-4 text-accent shrink-0" />
+                  <div>
+                    <p className="font-bold text-white">Wait-Time Games</p>
+                    <p className="text-[11px] text-zinc-400">Keeps guests happy while cooking</p>
+                  </div>
+                </div>
+                <div className="rounded-xl bg-surface-2 p-3 flex items-center gap-2.5">
+                  <Star className="h-4 w-4 text-amber-400 shrink-0" />
+                  <div>
+                    <p className="font-bold text-white">Issue Diagnostics</p>
+                    <p className="text-[11px] text-zinc-400">Pinpoints food or service issues</p>
+                  </div>
+                </div>
               </div>
             </Card>
           </div>
         </section>
 
-        {/* How It Works: 3 Steps */}
+        {/* How It Works */}
         <section className="space-y-6">
           <div className="text-center space-y-1.5">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">How It Works</h2>
             <p className="text-xs sm:text-sm text-zinc-400">
-              From QR scan to kitchen plate in seconds
+              From QR scan to kitchen plate, billing, and verified review
             </p>
           </div>
 
@@ -244,9 +317,9 @@ export default function LandingPage() {
         </section>
 
         {/* Feature Grid */}
-        <section className="space-y-6">
+        <section id="features" className="space-y-6">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white text-center">
-            Built for High-Velocity Hospitality
+            Everything Your Hotel Needs in One System
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {FEATURES.map((f) => (
@@ -276,11 +349,17 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 3 Pricing Plans */}
-        <section className="space-y-6">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white text-center">
-            Transparent Pricing
-          </h2>
+        {/* 3 Relevant Pricing Plans (₹12,000 Setup + Low Monthly Packages) */}
+        <section id="pricing" className="space-y-6">
+          <div className="text-center space-y-1.5">
+            <Badge tone="orange">14-Day Free Trial on Every Hotel</Badge>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+              Simple, Hotel-Friendly Pricing
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400">
+              One-time <strong>₹12,000</strong> full setup &amp; launch + affordable monthly subscription
+            </p>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {PLANS.map((plan) => (
               <Card
@@ -291,11 +370,16 @@ export default function LandingPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-extrabold text-white">{plan.name}</h3>
-                    {plan.highlighted && <Badge tone="orange">Most Popular</Badge>}
+                    {plan.highlighted && <Badge tone="orange">Best Value</Badge>}
                   </div>
-                  <div>
-                    <span className="text-3xl font-black text-white">{plan.price}</span>
-                    <span className="text-xs text-zinc-400">{plan.period}</span>
+                  <div className="space-y-0.5">
+                    <div>
+                      <span className="text-3xl font-black text-white">{plan.price}</span>
+                      <span className="text-xs text-zinc-400">{plan.period}</span>
+                    </div>
+                    <p className="text-[11px] font-bold text-accent">
+                      + {plan.setupFee} one-time setup
+                    </p>
                   </div>
                   <p className="text-xs text-zinc-400">{plan.desc}</p>
                   <ul className="space-y-2 pt-2 text-xs text-zinc-200">
@@ -308,12 +392,16 @@ export default function LandingPage() {
                   </ul>
                 </div>
 
-                <a href="#request-demo" className="block">
+                <a
+                  href="#request-demo"
+                  onClick={() => setLeadForm((p) => ({ ...p, planInterest: plan.code }))}
+                  className="block"
+                >
                   <Button
                     variant={plan.highlighted ? 'primary' : 'secondary'}
                     className="w-full"
                   >
-                    Choose {plan.name}
+                    Start 14-Day Trial ({plan.name})
                   </Button>
                 </a>
               </Card>
@@ -322,7 +410,7 @@ export default function LandingPage() {
         </section>
 
         {/* FAQ */}
-        <section className="space-y-4 max-w-3xl mx-auto w-full">
+        <section id="faq" className="space-y-4 max-w-3xl mx-auto w-full">
           <h2 className="text-2xl font-extrabold text-white text-center">
             Frequently Asked Questions
           </h2>
@@ -358,10 +446,10 @@ export default function LandingPage() {
         <section id="request-demo" className="max-w-2xl mx-auto w-full">
           <Card glow className="p-6 sm:p-8 space-y-4">
             <div className="text-center space-y-1">
-              <Badge tone="orange">Free Live Walkthrough</Badge>
-              <h2 className="text-2xl font-extrabold text-white">Request a Demo</h2>
+              <Badge tone="orange">14-Day Free Trial Onboarding</Badge>
+              <h2 className="text-2xl font-extrabold text-white">Launch Your Hotel on Aapka Waiter</h2>
               <p className="text-xs text-zinc-400">
-                Tell us about your cafe or restaurant and we will set up a live sandbox.
+                Share your hotel details and we will activate your 14-day trial workspace right away.
               </p>
             </div>
 
@@ -384,7 +472,7 @@ export default function LandingPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
-                  label="Restaurant / Cafe Name *"
+                  label="Restaurant / Hotel Name *"
                   required
                   value={leadForm.restaurantName}
                   onChange={(e) => setLeadForm((p) => ({ ...p, restaurantName: e.target.value }))}
@@ -400,7 +488,7 @@ export default function LandingPage() {
                 rows={2}
                 value={leadForm.notes}
                 onChange={(e) => setLeadForm((p) => ({ ...p, notes: e.target.value }))}
-                placeholder="Number of tables, current POS, or questions..."
+                placeholder="Number of tables, package preference (Starter ₹499 / Growth ₹999 / Pro ₹1,999), or questions..."
                 className="w-full rounded-xl bg-surface-2 border border-border-subtle p-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-accent"
               />
 
@@ -412,7 +500,7 @@ export default function LandingPage() {
                 className="w-full"
               >
                 <Send className="h-4 w-4" />
-                Submit Demo Request
+                Request 14-Day Trial Setup
               </Button>
             </form>
           </Card>

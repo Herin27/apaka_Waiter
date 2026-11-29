@@ -1,8 +1,10 @@
 import bcrypt from 'bcryptjs';
-import { User } from '../models/index.js';
+import { Restaurant, User } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { logActivity } from '../services/activityLog.service.js';
+import { withoutTenantScope } from '../context/tenantContext.js';
+import { ROLE_DEFAULT_SCREENS } from '../utils/screenPermissions.js';
 
 const formatStaff = (user) => ({
   id: user._id,
@@ -12,6 +14,9 @@ const formatStaff = (user) => ({
   email: user.email,
   phone: user.phone,
   role: user.role,
+  allowedScreens: Array.isArray(user.allowedScreens)
+    ? user.allowedScreens
+    : ROLE_DEFAULT_SCREENS[user.role] || [],
   isActive: user.isActive,
   assignedTables: user.assignedTables,
   createdAt: user.createdAt,
@@ -42,15 +47,16 @@ export const listStaff = asyncHandler(async (req, res) => {
 });
 
 export const createStaff = asyncHandler(async (req, res, next) => {
-  const { name, email, phone, password, role, branchId, assignedTables } = req.body;
+  const { name, email, phone, password, role, branchId, assignedTables, allowedScreens } = req.body;
 
   if (role === 'superadmin' && req.user.role !== 'superadmin') {
     return next(new ApiError(403, 'Admins are not permitted to create superadmin accounts.'));
   }
 
-  const existing = await User.findOne({ email });
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const existing = await withoutTenantScope(() => User.findOne({ email: normalizedEmail }));
   if (existing) {
-    return next(new ApiError(409, 'A staff member with this email already exists.'));
+    return next(new ApiError(409, 'A staff member with this email/username already exists.'));
   }
 
   const targetBranchId =
@@ -60,16 +66,32 @@ export const createStaff = asyncHandler(async (req, res, next) => {
     return next(new ApiError(400, 'branchId is required for branch staff.'));
   }
 
+  // Clamp requested allowedScreens to the restaurant's permitted screens when created by hotel admin
+  let finalScreens = Array.isArray(allowedScreens) && allowedScreens.length > 0
+    ? allowedScreens
+    : ROLE_DEFAULT_SCREENS[role] || ['waiter'];
+
+  if (req.user.role !== 'superadmin' && req.user.restaurantId) {
+    const rest = await withoutTenantScope(() =>
+      Restaurant.findById(req.user.restaurantId).select('allowedScreens').lean()
+    );
+    if (Array.isArray(rest?.allowedScreens) && rest.allowedScreens.length > 0) {
+      const allowedSet = new Set(rest.allowedScreens);
+      finalScreens = finalScreens.filter((s) => allowedSet.has(s));
+    }
+  }
+
   const passwordHash = await bcrypt.hash(password, 10);
 
   const newStaff = await User.create({
     restaurantId: req.user.restaurantId,
     branchId: targetBranchId,
-    name,
-    email,
-    phone,
+    name: String(name).trim(),
+    email: normalizedEmail,
+    phone: String(phone || '').trim(),
     passwordHash,
     role,
+    allowedScreens: finalScreens,
     isActive: true,
     assignedTables,
   });
@@ -81,7 +103,7 @@ export const createStaff = asyncHandler(async (req, res, next) => {
     action: 'STAFF_CREATED',
     entityType: 'User',
     entityId: newStaff._id,
-    details: { createdEmail: newStaff.email, role: newStaff.role },
+    details: { createdEmail: newStaff.email, role: newStaff.role, allowedScreens: finalScreens },
   });
 
   res.status(201).json({
@@ -94,7 +116,7 @@ export const createStaff = asyncHandler(async (req, res, next) => {
 
 export const updateStaff = asyncHandler(async (req, res, next) => {
   const { id } = req.params;
-  const { name, phone, password, role, isActive, assignedTables } = req.body;
+  const { name, email, phone, password, role, isActive, assignedTables, allowedScreens } = req.body;
 
   if (role === 'superadmin' && req.user.role !== 'superadmin') {
     return next(new ApiError(403, 'Admins are not permitted to assign the superadmin role.'));
@@ -116,8 +138,21 @@ export const updateStaff = asyncHandler(async (req, res, next) => {
   const changedFields = [];
 
   if (name !== undefined) {
-    staffMember.name = name;
+    staffMember.name = String(name).trim();
     changedFields.push('name');
+  }
+  if (email !== undefined) {
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (normalizedEmail && normalizedEmail !== staffMember.email) {
+      const dup = await withoutTenantScope(() =>
+        User.findOne({ email: normalizedEmail, _id: { $ne: staffMember._id } })
+      );
+      if (dup) {
+        return next(new ApiError(409, 'Another account is already using this email/username.'));
+      }
+      staffMember.email = normalizedEmail;
+      changedFields.push('email');
+    }
   }
   if (phone !== undefined) {
     staffMember.phone = phone;
@@ -127,6 +162,20 @@ export const updateStaff = asyncHandler(async (req, res, next) => {
     staffMember.role = role;
     changedFields.push('role');
   }
+  if (Array.isArray(allowedScreens)) {
+    let nextScreens = allowedScreens;
+    if (req.user.role !== 'superadmin' && req.user.restaurantId) {
+      const rest = await withoutTenantScope(() =>
+        Restaurant.findById(req.user.restaurantId).select('allowedScreens').lean()
+      );
+      if (Array.isArray(rest?.allowedScreens) && rest.allowedScreens.length > 0) {
+        const allowedSet = new Set(rest.allowedScreens);
+        nextScreens = nextScreens.filter((s) => allowedSet.has(s));
+      }
+    }
+    staffMember.allowedScreens = nextScreens;
+    changedFields.push('allowedScreens');
+  }
   if (isActive !== undefined) {
     staffMember.isActive = isActive;
     changedFields.push('isActive');
@@ -135,8 +184,8 @@ export const updateStaff = asyncHandler(async (req, res, next) => {
     staffMember.assignedTables = assignedTables;
     changedFields.push('assignedTables');
   }
-  if (password !== undefined) {
-    staffMember.passwordHash = await bcrypt.hash(password, 10);
+  if (password !== undefined && String(password).trim().length >= 6) {
+    staffMember.passwordHash = await bcrypt.hash(String(password).trim(), 10);
     changedFields.push('password');
   }
 

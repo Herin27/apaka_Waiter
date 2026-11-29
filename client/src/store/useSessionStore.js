@@ -1,6 +1,18 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+const syncSessionTokenStorage = (token) => {
+  try {
+    if (typeof window !== 'undefined') {
+      if (token) {
+        localStorage.setItem('aw_session_token', token);
+      } else {
+        localStorage.removeItem('aw_session_token');
+      }
+    }
+  } catch {}
+};
+
 export const useSessionStore = create(
   persist(
     (set) => ({
@@ -14,6 +26,7 @@ export const useSessionStore = create(
       subtotal: 0,
 
       setSession: ({ sessionToken, session, guest, table, branchSlug, qrToken }) => {
+        syncSessionTokenStorage(sessionToken);
         const nextCart = session?.cart || [];
         const nextSubtotal = nextCart.reduce((acc, item) => acc + item.price * item.qty, 0);
         set({
@@ -41,7 +54,8 @@ export const useSessionStore = create(
 
       setTable: (table) => set({ table }),
 
-      clearSession: () =>
+      clearSession: () => {
+        syncSessionTokenStorage(null);
         set({
           sessionToken: null,
           sessionId: null,
@@ -51,10 +65,16 @@ export const useSessionStore = create(
           table: null,
           cart: [],
           subtotal: 0,
-        }),
+        });
+      },
     }),
     {
       name: 'aapka-waiter-customer-session',
+      onRehydrateStorage: () => (state) => {
+        if (state?.sessionToken) {
+          syncSessionTokenStorage(state.sessionToken);
+        }
+      },
     }
   )
 );

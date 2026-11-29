@@ -1,7 +1,14 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const feedbackSchema = new mongoose.Schema(
   {
+    restaurantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Restaurant',
+      required: true,
+      index: true,
+    },
     branchId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Branch',
@@ -29,5 +36,7 @@ const feedbackSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+feedbackSchema.plugin(tenantScopePlugin);
 
 export const Feedback = mongoose.model('Feedback', feedbackSchema);

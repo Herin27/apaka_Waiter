@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const guestSchema = new mongoose.Schema(
   {
@@ -33,6 +34,12 @@ const cartItemSchema = new mongoose.Schema(
 
 const tableSessionSchema = new mongoose.Schema(
   {
+    restaurantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Restaurant',
+      required: true,
+      index: true,
+    },
     branchId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Branch',
@@ -70,6 +77,7 @@ const tableSessionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-tableSessionSchema.index({ tableId: 1, status: 1 });
+tableSessionSchema.index({ restaurantId: 1, tableId: 1, status: 1 });
+tableSessionSchema.plugin(tenantScopePlugin);
 
 export const TableSession = mongoose.model('TableSession', tableSessionSchema);

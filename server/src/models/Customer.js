@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const customerSchema = new mongoose.Schema(
   {
@@ -26,5 +27,6 @@ const customerSchema = new mongoose.Schema(
 );
 
 customerSchema.index({ restaurantId: 1, phone: 1 }, { unique: true });
+customerSchema.plugin(tenantScopePlugin);
 
 export const Customer = mongoose.model('Customer', customerSchema);

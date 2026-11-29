@@ -1,7 +1,14 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const couponSchema = new mongoose.Schema(
   {
+    restaurantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Restaurant',
+      required: true,
+      index: true,
+    },
     branchId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Branch',
@@ -23,6 +30,7 @@ const couponSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-couponSchema.index({ branchId: 1, code: 1 }, { unique: true });
+couponSchema.index({ restaurantId: 1, branchId: 1, code: 1 }, { unique: true });
+couponSchema.plugin(tenantScopePlugin);
 
 export const Coupon = mongoose.model('Coupon', couponSchema);

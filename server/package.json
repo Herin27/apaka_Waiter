@@ -1,17 +1,21 @@
 {
   "name": "aapka-waiter-server",
   "version": "1.0.0",
-  "description": "Backend API and Realtime Server for Aapka Waiter (Designed & Developed by HeryxStudio)",
+  "description": "Multi-Tenant Backend API & Realtime Server for Aapka Waiter (Designed & Developed by HeryxStudio)",
   "main": "src/server.js",
   "type": "module",
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "seed": "node src/seed/seed.js",
+    "seed:superadmin": "node src/seed/seed-superadmin.js",
     "seed:demo-orders": "node src/seed/seed-demo-orders.js",
+    "db:clean": "node src/seed/clean-db.js",
+    "migrate:tenant": "node scripts/migrate-add-restaurant-id.js",
     "e2e": "node scripts/e2e-flow.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:isolation": "vitest run tests/isolation/tenantIsolation.test.js",
+    "test:suspension": "vitest run tests/suspension/suspensionEnforcement.test.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
@@ -30,6 +34,8 @@
     "multer": "^1.4.5-lts.1",
     "nanoid": "^5.0.7",
     "node-cron": "^3.0.3",
+    "node-cache": "^5.1.2",
+    "otplib": "^12.0.1",
     "pdfkit": "^0.15.0",
     "qrcode": "^1.5.3",
     "razorpay": "^2.9.4",
@@ -38,6 +44,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "mongodb-memory-server": "^10.1.2",
     "nodemon": "^3.1.4",
     "socket.io-client": "^4.7.5",
     "supertest": "^7.0.0",

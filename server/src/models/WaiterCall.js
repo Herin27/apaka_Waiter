@@ -1,7 +1,14 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const waiterCallSchema = new mongoose.Schema(
   {
+    restaurantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Restaurant',
+      required: true,
+      index: true,
+    },
     branchId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Branch',
@@ -38,5 +45,7 @@ const waiterCallSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+waiterCallSchema.plugin(tenantScopePlugin);
 
 export const WaiterCall = mongoose.model('WaiterCall', waiterCallSchema);

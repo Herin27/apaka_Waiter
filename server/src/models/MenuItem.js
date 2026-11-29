@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const localizedTextSchema = new mongoose.Schema(
   {
@@ -44,6 +45,12 @@ const recipeItemSchema = new mongoose.Schema(
 
 const menuItemSchema = new mongoose.Schema(
   {
+    restaurantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Restaurant',
+      required: true,
+      index: true,
+    },
     branchId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Branch',
@@ -56,6 +63,7 @@ const menuItemSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    slug: { type: String, trim: true, lowercase: true },
     name: { type: localizedTextSchema, required: true },
     description: { type: localizedOptionalTextSchema, default: () => ({}) },
     price: { type: Number, required: true, min: 0 },
@@ -64,6 +72,11 @@ const menuItemSchema = new mongoose.Schema(
     isVegan: { type: Boolean, default: false },
     isJain: { type: Boolean, default: false },
     spiceLevel: { type: Number, min: 0, max: 3, default: 0 },
+    sweetLevel: { type: Number, min: 0, max: 3, default: 0 },
+    calories: { type: Number, min: 0, default: 0 },
+    servingSize: { type: String, trim: true, default: '' },
+    chefNote: { type: String, trim: true, default: '' },
+    ingredientsList: { type: [String], default: [] },
     allergens: { type: [String], default: [] },
     prepTimeMin: { type: Number, default: 12, min: 1 },
     variants: { type: [variantSchema], default: [] },
@@ -76,6 +89,18 @@ const menuItemSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-menuItemSchema.index({ branchId: 1, categoryId: 1, isAvailable: 1 });
+menuItemSchema.pre('validate', function (next) {
+  if (!this.slug && this.name?.en) {
+    this.slug = `${this.name.en
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')}-${String(this._id).slice(-5)}`;
+  }
+  next();
+});
+
+menuItemSchema.index({ restaurantId: 1, slug: 1 }, { unique: true, sparse: true });
+menuItemSchema.index({ restaurantId: 1, branchId: 1, categoryId: 1, isAvailable: 1 });
+menuItemSchema.plugin(tenantScopePlugin);
 
 export const MenuItem = mongoose.model('MenuItem', menuItemSchema);

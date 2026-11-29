@@ -47,10 +47,12 @@ export const errorHandler = (err, _req, res, _next) => {
     console.error('🔥 Server Error:', err);
   }
 
-  // Never leak stack traces in production
   res.status(statusCode).json({
     success: false,
+    ...(err.code ? { code: err.code } : {}),
     message,
+    ...(err.supportContact ? { supportContact: err.supportContact } : {}),
+    ...(err.tenantMeta ? { tenantMeta: err.tenantMeta } : {}),
     ...(errors ? { errors } : {}),
     ...(env.NODE_ENV !== 'production' && err.stack ? { stack: err.stack } : {}),
   });

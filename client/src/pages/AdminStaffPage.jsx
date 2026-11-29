@@ -33,6 +33,7 @@ const createStaffFormSchema = z.object({
 
 const editStaffFormSchema = z.object({
   name: z.string().min(2, 'Name is required'),
+  email: z.string().email('Valid email is required'),
   phone: z.string().optional().default(''),
   role: z.enum(['admin', 'waiter', 'kitchen', 'cashier']),
   assignedTables: z.array(z.string()).default([]),
@@ -105,6 +106,7 @@ export default function AdminStaffPage() {
     setEditingMember(member);
     editForm.reset({
       name: member.name,
+      email: member.email || '',
       phone: member.phone || '',
       role: member.role === 'superadmin' ? 'admin' : member.role,
       assignedTables: (member.assignedTables || []).map((t) => t._id || t),
@@ -363,6 +365,7 @@ export default function AdminStaffPage() {
       >
         <form onSubmit={editForm.handleSubmit(onEditStaff)} className="space-y-4">
           <Input label="Full Name *" {...editForm.register('name')} />
+          <Input label="Login Email / Username *" type="email" {...editForm.register('email')} />
           <div className="grid grid-cols-2 gap-3">
             <Input label="Phone" {...editForm.register('phone')} />
             <Select

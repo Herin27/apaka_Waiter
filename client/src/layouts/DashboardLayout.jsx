@@ -17,6 +17,7 @@ import {
   Package,
   MessageSquareHeart,
   Award,
+  CreditCard,
   Volume2,
   VolumeX,
   LogOut,
@@ -32,28 +33,33 @@ import { useUIStore } from '../store/useUIStore';
 import { disconnectSocket } from '../api/socket';
 import { unlockAudio } from '../utils/sound';
 import { getOfflineQueue, replayOfflineQueue } from '../utils/offlineQueue';
+import { computeEffectiveScreens } from '../utils/screenPermissions';
 import { cn } from '../utils/cn';
 
 const NAV_ITEMS = [
   {
+    key: 'waiter',
     label: 'Waiter Floor',
     to: '/dashboard/waiter',
     icon: Utensils,
     roles: ['waiter', 'admin', 'superadmin'],
   },
   {
+    key: 'kitchen',
     label: 'Kitchen KDS',
     to: '/dashboard/kitchen',
     icon: ChefHat,
     roles: ['kitchen', 'admin', 'superadmin'],
   },
   {
+    key: 'cashier',
     label: 'Cashier POS',
     to: '/dashboard/cashier',
     icon: Receipt,
     roles: ['cashier', 'admin', 'superadmin'],
   },
   {
+    key: 'admin',
     label: 'Admin Overview',
     to: '/dashboard/admin',
     end: true,
@@ -61,66 +67,84 @@ const NAV_ITEMS = [
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'analytics',
     label: 'Analytics',
     to: '/dashboard/admin/analytics',
     icon: BarChart3,
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'floor',
     label: 'Floor Editor',
     to: '/dashboard/admin/floor',
     icon: MapIcon,
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'menu',
     label: 'Menu Manager',
     to: '/dashboard/admin/menu',
     icon: BookOpen,
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'inventory',
     label: 'Inventory',
     to: '/dashboard/admin/inventory',
     icon: Package,
     roles: ['admin', 'kitchen', 'superadmin'],
   },
   {
+    key: 'tables',
     label: 'Tables & QR',
     to: '/dashboard/admin/tables',
     icon: QrCode,
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'staff',
     label: 'Staff & Roles',
     to: '/dashboard/admin/staff',
     icon: Users,
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'coupons',
     label: 'Coupons',
     to: '/dashboard/admin/coupons',
     icon: Tag,
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'customers',
     label: 'Customers',
     to: '/dashboard/admin/customers',
     icon: Award,
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'feedback',
     label: 'Feedback',
     to: '/dashboard/admin/feedback',
     icon: MessageSquareHeart,
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'billing',
+    label: 'Billing',
+    to: '/dashboard/admin/billing',
+    icon: CreditCard,
+    roles: ['admin', 'superadmin'],
+  },
+  {
+    key: 'settings',
     label: 'Settings',
     to: '/dashboard/admin/settings',
     icon: Settings,
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'logs',
     label: 'Activity Logs',
     to: '/dashboard/admin/logs',
     icon: History,
@@ -137,7 +161,17 @@ export default function DashboardLayout() {
   const { user, logout } = useAuthStore();
   const { soundEnabled, toggleSound, socketConnected, language, setLanguage } = useUIStore();
 
-  const allowedNav = NAV_ITEMS.filter((item) => item.roles.includes(user?.role));
+  const effectiveScreens = user
+    ? Array.isArray(user.allowedScreens) && user.allowedScreens.length > 0
+      ? user.allowedScreens
+      : computeEffectiveScreens({ user, restaurant: user.restaurant })
+    : [];
+
+  const allowedNav = NAV_ITEMS.filter(
+    (item) =>
+      item.roles.includes(user?.role) &&
+      (user?.role === 'superadmin' || effectiveScreens.includes(item.key))
+  );
 
   useEffect(() => {
     getOfflineQueue().then((q) => setQueuedCount(q.length));
@@ -147,94 +181,71 @@ export default function DashboardLayout() {
     };
 
     const handleOnline = async () => {
-      const res = await replayOfflineQueue();
-      if (res.replayed > 0) {
-        toast.success(`Synced ${res.replayed} offline action(s)!`);
+      const result = await replayOfflineQueue();
+      if (result.replayed > 0) {
+        toast.success(`Synced ${result.replayed} offline action(s)`);
       }
+      const q = await getOfflineQueue();
+      setQueuedCount(q.length);
     };
 
-    window.addEventListener('aw:offline-queue-changed', handleQueueChange);
+    window.addEventListener('offline-queue:changed', handleQueueChange);
     window.addEventListener('online', handleOnline);
     return () => {
-      window.removeEventListener('aw:offline-queue-changed', handleQueueChange);
+      window.removeEventListener('offline-queue:changed', handleQueueChange);
       window.removeEventListener('online', handleOnline);
     };
   }, []);
 
-  const handleLogout = async () => {
-    disconnectSocket();
-    await logout();
-    toast.success('Logged out');
-    navigate('/login', { replace: true });
+  const handleLanguageToggle = () => {
+    const nextLang = language === 'hi' ? 'en' : 'hi';
+    setLanguage(nextLang);
+    i18n.changeLanguage(nextLang);
   };
 
   const handleToggleSound = () => {
     unlockAudio();
     toggleSound();
-    toast.success(!soundEnabled ? 'Notification sounds enabled' : 'Notification sounds muted');
   };
 
-  const toggleStaffLang = () => {
-    const next = language === 'hi' ? 'en' : 'hi';
-    setLanguage(next);
-    i18n.changeLanguage(next);
+  const handleLogout = async () => {
+    disconnectSocket();
+    await logout();
+    navigate('/login', { replace: true });
   };
 
   return (
-    <div className="min-h-screen flex bg-dotted-grid text-white">
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-surface-1 border-r border-border-subtle z-30">
-        <div className="flex h-16 items-center px-5 border-b border-border-subtle">
-          <BrandLogo size="sm" />
-        </div>
-
-        <nav aria-label="Dashboard Sidebar" className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
-          {allowedNav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all',
-                  isActive
-                    ? 'bg-accent text-white shadow-orange-glow'
-                    : 'text-zinc-400 hover:bg-surface-2 hover:text-white'
-                )
-              }
-            >
-              <item.icon className="h-4 w-4 shrink-0" />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-
-        <div className="border-t border-border-subtle p-4">
-          <div className="rounded-xl bg-surface-2 p-3 border border-border-subtle">
-            <p className="text-xs font-semibold text-white truncate">{user?.name}</p>
-            <p className="text-[11px] text-zinc-400 capitalize mt-0.5">{user?.role}</p>
-          </div>
-        </div>
-      </aside>
-
+    <div className="min-h-screen flex bg-bg-primary text-white">
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            onClick={() => setMobileMenuOpen(false)}
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
-          />
-          <div className="relative z-10 w-64 bg-surface-1 border-r border-border-strong flex flex-col">
-            <div className="flex h-16 items-center justify-between px-4 border-b border-border-subtle">
-              <BrandLogo size="sm" />
-              <button
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Close navigation menu"
-                className="rounded-xl p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <nav className="flex-1 space-y-1 p-3 overflow-y-auto">
-              {allowedNav.map((item) => (
+        <div
+          className="fixed inset-0 z-40 bg-black/65 backdrop-blur-xs lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-surface-1 border-r border-border-subtle flex flex-col justify-between transition-transform duration-200 lg:static lg:translate-x-0',
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        )}
+      >
+        <div>
+          <div className="h-16 px-5 flex items-center justify-between border-b border-border-subtle">
+            <BrandLogo />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="lg:hidden text-zinc-400 hover:text-white cursor-pointer"
+              aria-label="Close sidebar"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-10rem)]">
+            {allowedNav.map((item) => {
+              const Icon = item.icon;
+              return (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -242,50 +253,59 @@ export default function DashboardLayout() {
                   onClick={() => setMobileMenuOpen(false)}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all',
+                      'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition',
                       isActive
-                        ? 'bg-accent text-white shadow-orange-glow'
-                        : 'text-zinc-400 hover:bg-surface-2 hover:text-white'
+                        ? 'bg-accent text-white shadow-orange-sm font-semibold'
+                        : 'text-zinc-400 hover:text-white hover:bg-surface-2'
                     )
                   }
                 >
-                  <item.icon className="h-4 w-4 shrink-0" />
+                  <Icon className="h-4 w-4 shrink-0" />
                   <span>{item.label}</span>
                 </NavLink>
-              ))}
-            </nav>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="p-4 border-t border-border-subtle space-y-2">
+          <div className="text-[11px] text-zinc-400 truncate">
+            {user?.restaurant?.name || 'Restaurant Workspace'}
+          </div>
+          <div className="text-[10px] text-zinc-500">
+            Designed &amp; Developed by HeryxStudio
           </div>
         </div>
-      )}
+      </aside>
 
-      <div className="flex-1 flex flex-col lg:pl-64 min-w-0">
-        <header className="sticky top-0 z-20 glass-surface border-b border-border-subtle h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-16 px-4 sm:px-6 bg-surface-1/90 backdrop-blur-md border-b border-border-subtle flex items-center justify-between gap-3 sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              className="lg:hidden rounded-xl p-2 bg-surface-2 border border-border-subtle text-zinc-300 hover:text-white"
+              className="lg:hidden text-zinc-300 hover:text-white cursor-pointer"
+              aria-label="Open sidebar"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="lg:hidden">
-              <BrandLogo size="sm" showIcon={false} />
-            </div>
+            <h2 className="text-sm sm:text-base font-bold text-white truncate">
+              {user?.restaurant?.name || 'Aapka Waiter'}
+            </h2>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             {queuedCount > 0 && (
-              <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 px-3 py-1.5 text-xs font-bold text-amber-300">
+              <span className="inline-flex items-center gap-1 rounded-xl bg-amber-500/15 border border-amber-500/40 px-2.5 py-1 text-[11px] font-bold text-amber-300">
                 <CloudOff className="h-3.5 w-3.5" />
-                <span>{queuedCount} queued</span>
-              </div>
+                {queuedCount} queued
+              </span>
             )}
 
             <button
               type="button"
-              onClick={toggleStaffLang}
-              className="rounded-xl bg-surface-2 border border-border-subtle px-2.5 py-1.5 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer"
+              onClick={handleLanguageToggle}
+              className="h-9 rounded-xl bg-surface-2 hover:bg-surface-3 border border-border-subtle px-2.5 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer"
             >
               {language === 'hi' ? 'हिं / EN' : 'EN / हिं'}
             </button>

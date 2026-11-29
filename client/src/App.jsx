@@ -2,12 +2,26 @@ import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ToastProvider from './components/ui/ToastProvider';
 import PwaUpdatePrompt from './components/common/PwaUpdatePrompt';
+import PastDueBanner from './components/common/PastDueBanner';
+import ImpersonationBanner from './components/common/ImpersonationBanner';
+import AnnouncementBanner from './components/common/AnnouncementBanner';
 import ProtectedRoute from './components/common/ProtectedRoute';
+import SuperRoute from './components/common/SuperRoute';
 import CustomerLayout from './layouts/CustomerLayout';
 import DashboardLayout from './layouts/DashboardLayout';
+import SuperLayout from './layouts/SuperLayout';
 import LandingPage from './pages/LandingPage';
 import DemoModePage from './pages/DemoModePage';
 import LoginPage from './pages/LoginPage';
+import SuperLoginPage from './pages/SuperLoginPage';
+import SuperAuditLogsPage from './pages/SuperAuditLogsPage';
+import SuperSettingsPage from './pages/SuperSettingsPage';
+import SuperBillingPage from './pages/SuperBillingPage';
+import SuperHotelInspectPage from './pages/SuperHotelInspectPage';
+import SuperCreateHotelPage from './pages/SuperCreateHotelPage';
+import SuperOverviewPage from './pages/SuperOverviewPage';
+import SuperSupportAndAnnouncementsPage from './pages/SuperSupportAndAnnouncementsPage';
+import SuspendedPage from './pages/SuspendedPage';
 import CustomerMenuPage from './pages/CustomerMenuPage';
 import WaiterDashboardPage from './pages/WaiterDashboardPage';
 import KitchenDashboardPage from './pages/KitchenDashboardPage';
@@ -24,6 +38,8 @@ import AdminAnalyticsPage from './pages/AdminAnalyticsPage';
 import AdminInventoryPage from './pages/AdminInventoryPage';
 import AdminFeedbackPage from './pages/AdminFeedbackPage';
 import AdminCustomersPage from './pages/AdminCustomersPage';
+import AdminBillingPage from './pages/AdminBillingPage';
+import AdminAccessLogPage from './pages/AdminAccessLogPage';
 import SuperAdminPage from './pages/SuperAdminPage';
 import { initAudioUnlockListener } from './utils/sound';
 import { useAuthStore } from './store/useAuthStore';
@@ -41,13 +57,53 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider />
       <PwaUpdatePrompt />
+      <ImpersonationBanner />
+      <AnnouncementBanner />
+      <PastDueBanner />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/demo" element={<DemoModePage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/suspended" element={<SuspendedPage />} />
+        <Route path="/super/login" element={<SuperLoginPage />} />
 
         <Route element={<CustomerLayout />}>
           <Route path="/t/:branchSlug/:token" element={<CustomerMenuPage />} />
+        </Route>
+
+        <Route
+          path="/dashboard/super"
+          element={
+            <SuperRoute>
+              <SuperLayout />
+            </SuperRoute>
+          }
+        >
+          <Route index element={<SuperOverviewPage />} />
+          <Route path="hotels" element={<SuperAdminPage />} />
+          <Route path="hotels/new" element={<SuperCreateHotelPage />} />
+          <Route path="hotels/:id/inspect" element={<SuperHotelInspectPage />} />
+          <Route path="plans" element={<SuperBillingPage />} />
+          <Route path="billing" element={<SuperBillingPage />} />
+          <Route path="support" element={<SuperSupportAndAnnouncementsPage />} />
+          <Route path="announcements" element={<SuperSupportAndAnnouncementsPage />} />
+          <Route
+            path="audit-logs"
+            element={
+              <SuperRoute allowedSuperRoles={['OWNER']}>
+                <SuperAuditLogsPage />
+              </SuperRoute>
+            }
+          />
+          <Route
+            path="team"
+            element={
+              <SuperRoute allowedSuperRoles={['OWNER']}>
+                <SuperSettingsPage />
+              </SuperRoute>
+            }
+          />
+          <Route path="settings" element={<SuperSettingsPage />} />
         </Route>
 
         <Route
@@ -61,18 +117,9 @@ export default function App() {
           <Route index element={<Navigate to="/login" replace />} />
 
           <Route
-            path="super"
-            element={
-              <ProtectedRoute allowedRoles={['superadmin']}>
-                <SuperAdminPage />
-              </ProtectedRoute>
-            }
-          />
-
-          <Route
             path="waiter"
             element={
-              <ProtectedRoute allowedRoles={['waiter', 'admin', 'superadmin']}>
+              <ProtectedRoute screenKey="waiter" allowedRoles={['waiter', 'admin', 'superadmin']}>
                 <WaiterDashboardPage />
               </ProtectedRoute>
             }
@@ -81,7 +128,7 @@ export default function App() {
           <Route
             path="kitchen"
             element={
-              <ProtectedRoute allowedRoles={['kitchen', 'admin', 'superadmin']}>
+              <ProtectedRoute screenKey="kitchen" allowedRoles={['kitchen', 'admin', 'superadmin']}>
                 <KitchenDashboardPage />
               </ProtectedRoute>
             }
@@ -90,7 +137,7 @@ export default function App() {
           <Route
             path="cashier"
             element={
-              <ProtectedRoute allowedRoles={['cashier', 'admin', 'superadmin']}>
+              <ProtectedRoute screenKey="cashier" allowedRoles={['cashier', 'admin', 'superadmin']}>
                 <CashierDashboardPage />
               </ProtectedRoute>
             }
@@ -99,15 +146,31 @@ export default function App() {
           <Route
             path="admin"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+              <ProtectedRoute screenKey="admin" allowedRoles={['admin', 'superadmin']}>
                 <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="admin/billing"
+            element={
+              <ProtectedRoute screenKey="billing" allowedRoles={['admin', 'superadmin']}>
+                <AdminBillingPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="admin/access-logs"
+            element={
+              <ProtectedRoute screenKey="logs" allowedRoles={['admin', 'superadmin']}>
+                <AdminAccessLogPage />
               </ProtectedRoute>
             }
           />
           <Route
             path="admin/analytics"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+              <ProtectedRoute screenKey="analytics" allowedRoles={['admin', 'superadmin']}>
                 <AdminAnalyticsPage />
               </ProtectedRoute>
             }
@@ -115,7 +178,7 @@ export default function App() {
           <Route
             path="admin/floor"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+              <ProtectedRoute screenKey="floor" allowedRoles={['admin', 'superadmin']}>
                 <AdminFloorEditorPage />
               </ProtectedRoute>
             }
@@ -123,7 +186,7 @@ export default function App() {
           <Route
             path="admin/menu"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+              <ProtectedRoute screenKey="menu" allowedRoles={['admin', 'superadmin']}>
                 <AdminMenuPage />
               </ProtectedRoute>
             }
@@ -131,7 +194,7 @@ export default function App() {
           <Route
             path="admin/inventory"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'kitchen', 'superadmin']}>
+              <ProtectedRoute screenKey="inventory" allowedRoles={['admin', 'kitchen', 'superadmin']}>
                 <AdminInventoryPage />
               </ProtectedRoute>
             }
@@ -139,7 +202,7 @@ export default function App() {
           <Route
             path="admin/tables"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+              <ProtectedRoute screenKey="tables" allowedRoles={['admin', 'superadmin']}>
                 <AdminTablesPage />
               </ProtectedRoute>
             }
@@ -147,7 +210,7 @@ export default function App() {
           <Route
             path="admin/staff"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+              <ProtectedRoute screenKey="staff" allowedRoles={['admin', 'superadmin']}>
                 <AdminStaffPage />
               </ProtectedRoute>
             }
@@ -155,7 +218,7 @@ export default function App() {
           <Route
             path="admin/coupons"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+              <ProtectedRoute screenKey="coupons" allowedRoles={['admin', 'superadmin']}>
                 <AdminCouponsPage />
               </ProtectedRoute>
             }
@@ -163,7 +226,7 @@ export default function App() {
           <Route
             path="admin/customers"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+              <ProtectedRoute screenKey="customers" allowedRoles={['admin', 'superadmin']}>
                 <AdminCustomersPage />
               </ProtectedRoute>
             }
@@ -171,7 +234,7 @@ export default function App() {
           <Route
             path="admin/feedback"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+              <ProtectedRoute screenKey="feedback" allowedRoles={['admin', 'superadmin']}>
                 <AdminFeedbackPage />
               </ProtectedRoute>
             }
@@ -179,7 +242,7 @@ export default function App() {
           <Route
             path="admin/settings"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+              <ProtectedRoute screenKey="settings" allowedRoles={['admin', 'superadmin']}>
                 <AdminSettingsPage />
               </ProtectedRoute>
             }
@@ -187,7 +250,7 @@ export default function App() {
           <Route
             path="admin/logs"
             element={
-              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+              <ProtectedRoute screenKey="logs" allowedRoles={['admin', 'superadmin']}>
                 <AdminActivityLogsPage />
               </ProtectedRoute>
             }

@@ -25,16 +25,19 @@ export default function AdminDashboardPage() {
   const [tables, setTables] = useState([]);
   const [zReport, setZReport] = useState(null);
   const [lateOrdersCount, setLateOrdersCount] = useState(0);
+  const [currentOrdersList, setCurrentOrdersList] = useState([]);
+  const [pastOrdersList, setPastOrdersList] = useState([]);
   const [dailySummary, setDailySummary] = useState(null);
   const [generatingSummary, setGeneratingSummary] = useState(false);
 
   const loadDashboardData = useCallback(async () => {
     try {
       const today = new Date().toISOString().slice(0, 10);
-      const [tablesRes, zRes, ordersRes, summaryRes] = await Promise.all([
+      const [tablesRes, zRes, activeOrdersRes, pastOrdersRes, summaryRes] = await Promise.all([
         api.get("/tables"),
         api.get(`/reports/z-report?date=${today}`),
-        api.get("/orders?status=PLACED,CONFIRMED,PREPARING"),
+        api.get("/orders?status=PLACED,CONFIRMED,PREPARING,READY"),
+        api.get("/orders?status=SERVED,PAID,REJECTED,CANCELLED"),
         api.get("/admin/daily-summary"),
       ]);
 
@@ -42,7 +45,10 @@ export default function AdminDashboardPage() {
       setZReport(zRes.data.data);
       setDailySummary(summaryRes.data.data.summary);
 
-      const activeOrders = ordersRes.data.data.orders || [];
+      const activeOrders = activeOrdersRes.data.data.orders || [];
+      const pastOrders = pastOrdersRes.data.data.orders || [];
+      setCurrentOrdersList(activeOrders);
+      setPastOrdersList(pastOrders);
       const lateCount = activeOrders.filter((o) => {
         const ageMins = (Date.now() - new Date(o.createdAt).getTime()) / 60000;
         return ageMins > 15;
@@ -240,6 +246,73 @@ export default function AdminDashboardPage() {
             `Scheduled automatically at 11:00 PM daily, or click "Generate Summary Now" to build today's briefing.`}
         </p>
       </Card>
+
+      {/* Current & Past Orders Overview for Owner/Admin */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+        <Card className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-extrabold text-white">
+              Current / Active Orders ({currentOrdersList.length})
+            </h3>
+            <Badge tone="orange">Live</Badge>
+          </div>
+          {currentOrdersList.length === 0 ? (
+            <p className="text-zinc-400">No active orders right now.</p>
+          ) : (
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {currentOrdersList.map((ord) => (
+                <div key={ord._id} className="rounded-xl bg-surface-2 px-3 py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-white">
+                      <span className="font-mono text-accent">{ord.orderNo}</span> • Table {ord.tableId?.name || '—'}
+                    </p>
+                    <p className="text-[11px] text-zinc-400">
+                      {(ord.items || []).map((i) => `${i.qty}× ${i.name}`).join(', ')}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <strong className="text-white block">{formatCurrency(ord.total)}</strong>
+                    <Badge tone="amber">{ord.status}</Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        <Card className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-extrabold text-white">
+              Past / Completed Orders ({pastOrdersList.length})
+            </h3>
+            <Badge tone="green">History</Badge>
+          </div>
+          {pastOrdersList.length === 0 ? (
+            <p className="text-zinc-400">No completed or past orders yet.</p>
+          ) : (
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {pastOrdersList.map((ord) => (
+                <div key={ord._id} className="rounded-xl bg-surface-2 px-3 py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-white">
+                      <span className="font-mono text-zinc-200">{ord.orderNo}</span> • Table {ord.tableId?.name || '—'}
+                    </p>
+                    <p className="text-[11px] text-zinc-400">
+                      {(ord.items || []).map((i) => `${i.qty}× ${i.name}`).join(', ')}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <strong className="text-emerald-400 block">{formatCurrency(ord.total)}</strong>
+                    <Badge tone={ord.status === 'PAID' || ord.status === 'SERVED' ? 'green' : 'red'}>
+                      {ord.status}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
 
       {/* Live Floor Map */}
       <div className="space-y-3">

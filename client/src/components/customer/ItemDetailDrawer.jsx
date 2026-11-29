@@ -220,6 +220,52 @@ export default function ItemDetailDrawer({
           </div>
         )}
 
+        {/* Culinary Profile: Spice, Sweetness, Calories, Serving Size, Ingredients & Chef Note */}
+        <div className="rounded-2xl bg-surface-2 border border-border-subtle p-3.5 space-y-2.5 text-xs">
+          <div className="flex flex-wrap gap-2">
+            <span className="rounded-lg bg-surface-1 px-2.5 py-1 font-bold text-red-300">
+              🌶 Spice: {item.spiceLevel ?? 0}/3
+            </span>
+            <span className="rounded-lg bg-surface-1 px-2.5 py-1 font-bold text-pink-300">
+              🍯 Sweetness: {item.sweetLevel ?? 0}/3
+            </span>
+            {item.calories > 0 && (
+              <span className="rounded-lg bg-surface-1 px-2.5 py-1 font-bold text-amber-300">
+                🔥 {item.calories} kcal
+              </span>
+            )}
+            {item.servingSize && (
+              <span className="rounded-lg bg-surface-1 px-2.5 py-1 font-bold text-zinc-200">
+                🍽 {item.servingSize}
+              </span>
+            )}
+          </div>
+
+          {Array.isArray(item.ingredientsList) && item.ingredientsList.length > 0 && (
+            <div className="space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                Key Ingredients
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {item.ingredientsList.map((ing) => (
+                  <span
+                    key={ing}
+                    className="rounded-full bg-surface-1 border border-border-subtle px-2.5 py-0.5 text-[11px] text-zinc-200"
+                  >
+                    {ing}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {item.chefNote && (
+            <p className="text-[11px] italic text-accent">
+              Chef&apos;s Note: {item.chefNote}
+            </p>
+          )}
+        </div>
+
         <div className="space-y-1.5">
           <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
             Kitchen Instructions (Optional)

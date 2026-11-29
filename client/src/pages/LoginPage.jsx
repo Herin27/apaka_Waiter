@@ -1,20 +1,13 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, Lock, Eye, EyeOff, Sparkles, UtensilsCrossed } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, UtensilsCrossed, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Footer from '../components/common/Footer';
 import { Button, Card, Input } from '../components/ui';
 import { useAuthStore } from '../store/useAuthStore';
 import { getRoleHomePath } from '../utils/formatters';
 import { unlockAudio } from '../utils/sound';
-
-const DEMO_ACCOUNTS = [
-  { role: 'Admin', email: 'admin@demo.com', badge: 'Full Access' },
-  { role: 'Waiter', email: 'waiter@demo.com', badge: 'Floor & Tables' },
-  { role: 'Kitchen', email: 'kitchen@demo.com', badge: 'KDS Tickets' },
-  { role: 'Cashier', email: 'cashier@demo.com', badge: 'POS & Billing' },
-];
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -23,13 +16,6 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-
-  const handleAutofill = (demoEmail) => {
-    unlockAudio();
-    setEmail(demoEmail);
-    setPassword('Demo@123');
-    toast.success(`Filled ${demoEmail}`);
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -73,7 +59,7 @@ export default function LoginPage() {
               <span className="text-accent">waiter</span>
             </h1>
             <p className="text-xs text-zinc-400">
-              Sign in to manage floor operations, kitchen tickets, and billing
+              Sign in with your hotel staff credentials to access your assigned workspace
             </p>
           </div>
 
@@ -81,9 +67,9 @@ export default function LoginPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input
                 id="email"
-                label="Staff Email"
+                label="Staff Email / Username"
                 type="email"
-                placeholder="admin@demo.com"
+                placeholder="you@yourhotel.in"
                 icon={Mail}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -94,7 +80,7 @@ export default function LoginPage() {
                 id="password"
                 label="Password"
                 type={showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
+                placeholder="••••••••••••"
                 icon={Lock}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -122,34 +108,14 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <div className="mt-6 pt-5 border-t border-border-subtle">
-              <div className="flex items-center justify-between mb-3">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  <Sparkles className="h-3 w-3 text-accent" />
-                  Quick Demo Login (Demo@123)
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                {DEMO_ACCOUNTS.map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    onClick={() => handleAutofill(acc.email)}
-                    className="group flex flex-col items-start rounded-xl bg-surface-2 hover:bg-surface-3 border border-border-subtle hover:border-accent/45 p-2.5 text-left transition cursor-pointer"
-                  >
-                    <div className="flex w-full items-center justify-between">
-                      <span className="text-xs font-bold text-white group-hover:text-accent transition">
-                        {acc.role}
-                      </span>
-                      <span className="text-[10px] text-zinc-500">{acc.badge}</span>
-                    </div>
-                    <span className="text-[11px] text-zinc-400 truncate w-full mt-0.5">
-                      {acc.email}
-                    </span>
-                  </button>
-                ))}
-              </div>
+            <div className="mt-5 pt-4 border-t border-border-subtle flex items-center justify-between text-xs text-zinc-400">
+              <Link to="/" className="inline-flex items-center gap-1 hover:text-white transition">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Home
+              </Link>
+              <Link to="/super/login" className="text-accent hover:underline font-semibold">
+                Super Admin Console →
+              </Link>
             </div>
           </Card>
         </motion.div>

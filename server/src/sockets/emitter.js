@@ -1,1 +1,6 @@
-export { emitToBranch, emitToSession } from './index.js';
+export {
+  emitToBranch,
+  emitToSession,
+  emitToRestaurant,
+  emitToSuper,
+} from './index.js';

@@ -1,11 +1,12 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const userSchema = new mongoose.Schema(
   {
     restaurantId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Restaurant',
-      required: true,
+      default: null,
       index: true,
     },
     branchId: {
@@ -23,10 +24,25 @@ const userSchema = new mongoose.Schema(
       enum: ['superadmin', 'admin', 'waiter', 'kitchen', 'cashier'],
       required: true,
     },
+    allowedScreens: {
+      type: [String],
+      default: null, // null means inherit role/plan defaults; array explicitly restricts allowed screen keys
+    },
+    superRole: {
+      type: String,
+      enum: ['OWNER', 'FINANCE', 'SUPPORT', null],
+      default: null,
+    },
+    twoFactorEnabled: { type: Boolean, default: false },
+    twoFactorSecret: { type: String, default: '', select: false },
+    twoFactorTempSecret: { type: String, default: '', select: false },
+    twoFactorBackupCodes: { type: [String], default: [], select: false },
     isActive: { type: Boolean, default: true },
     assignedTables: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Table' }],
   },
   { timestamps: true }
 );
+
+userSchema.plugin(tenantScopePlugin);
 
 export const User = mongoose.model('User', userSchema);

@@ -1,7 +1,14 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const activityLogSchema = new mongoose.Schema(
   {
+    restaurantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Restaurant',
+      required: true,
+      index: true,
+    },
     branchId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Branch',
@@ -22,6 +29,7 @@ const activityLogSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-activityLogSchema.index({ branchId: 1, createdAt: -1 });
+activityLogSchema.index({ restaurantId: 1, branchId: 1, createdAt: -1 });
+activityLogSchema.plugin(tenantScopePlugin);
 
 export const ActivityLog = mongoose.model('ActivityLog', activityLogSchema);

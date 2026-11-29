@@ -1,29 +1,27 @@
 import axios from 'axios';
-import { useAuthStore } from '../store/useAuthStore';
-import { useSessionStore } from '../store/useSessionStore';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1',
+  baseURL: API_BASE_URL,
   withCredentials: true,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
 
 api.interceptors.request.use(
   (config) => {
-    const isPublicRoute = config.url?.startsWith('/public');
+    const staffToken = localStorage.getItem('aw_token');
+    if (staffToken && !config.headers.Authorization) {
+      config.headers.Authorization = `Bearer ${staffToken}`;
+    }
 
-    if (isPublicRoute) {
-      const sessionToken = useSessionStore.getState().sessionToken;
-      if (sessionToken) {
-        config.headers['x-session-token'] = sessionToken;
-      }
-    } else {
-      const token = useAuthStore.getState().token;
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
+    const sessionToken = localStorage.getItem('aw_session_token');
+    if (sessionToken && !config.headers['x-session-token']) {
+      config.headers['x-session-token'] = sessionToken;
+    }
+
+    const impToken = localStorage.getItem('aw_impersonation_token');
+    if (impToken && !config.headers['x-impersonation-token']) {
+      config.headers['x-impersonation-token'] = impToken;
     }
 
     return config;
@@ -34,18 +32,13 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const status = error.response?.status;
-    const requestUrl = error.config?.url || '';
-    const isPublicRoute = requestUrl.startsWith('/public');
-    const isLoginRequest = requestUrl.includes('/auth/login');
-
-    if (status === 401 && !isPublicRoute && !isLoginRequest) {
-      useAuthStore.getState().clearAuth();
-      if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-        window.location.href = '/login';
+    const data = error.response?.data;
+    if (data?.code === 'TENANT_SUSPENDED') {
+      const isCustomerRoute = window.location.pathname.startsWith('/t/');
+      if (!isCustomerRoute && window.location.pathname !== '/suspended') {
+        window.location.replace('/suspended');
       }
     }
-
     return Promise.reject(error);
   }
 );

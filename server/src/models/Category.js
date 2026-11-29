@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const localizedStringSchema = new mongoose.Schema(
   {
@@ -11,6 +12,12 @@ const localizedStringSchema = new mongoose.Schema(
 
 const categorySchema = new mongoose.Schema(
   {
+    restaurantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Restaurant',
+      required: true,
+      index: true,
+    },
     branchId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Branch',
@@ -29,6 +36,8 @@ const categorySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-categorySchema.index({ branchId: 1, sortOrder: 1 });
+categorySchema.index({ restaurantId: 1, branchId: 1, 'name.en': 1 }, { unique: true });
+categorySchema.index({ restaurantId: 1, branchId: 1, sortOrder: 1 });
+categorySchema.plugin(tenantScopePlugin);
 
 export const Category = mongoose.model('Category', categorySchema);

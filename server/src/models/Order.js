@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
 const ORDER_STATUSES = [
   'PLACED',
@@ -56,6 +57,12 @@ const orderEventSchema = new mongoose.Schema(
 
 const orderSchema = new mongoose.Schema(
   {
+    restaurantId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Restaurant',
+      required: true,
+      index: true,
+    },
     branchId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Branch',
@@ -100,7 +107,8 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-orderSchema.index({ sessionId: 1, idempotencyKey: 1 }, { unique: true });
-orderSchema.index({ branchId: 1, status: 1, createdAt: -1 });
+orderSchema.index({ restaurantId: 1, sessionId: 1, idempotencyKey: 1 }, { unique: true });
+orderSchema.index({ restaurantId: 1, branchId: 1, status: 1, createdAt: -1 });
+orderSchema.plugin(tenantScopePlugin);
 
 export const Order = mongoose.model('Order', orderSchema);
