@@ -97,6 +97,25 @@ export const initSocket = (httpServer) => {
     }
   });
 
+  // In server/src/sockets/index.js
+const io = new Server(httpServer, {
+  cors: {
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        origin === env.CLIENT_URL ||
+        origin === 'http://localhost:5173' ||
+        /^https:\/\/apaka-waiter.*\.vercel\.app$/.test(origin)
+      ) {
+        callback(null, true);
+      } else {
+        callback(new Error('Socket CORS blocked'));
+      }
+    },
+    credentials: true,
+  },
+});
+
   ioInstance.on('connection', (socket) => {
     const { actorType, restaurantId, branchId, sessionId, role } = socket.data;
 
