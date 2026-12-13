@@ -5,7 +5,11 @@ import { ALL_SCREENS, computeEffectiveScreens } from '../../utils/screenPermissi
 
 export default function ProtectedRoute({ allowedRoles, screenKey, children }) {
   const location = useLocation();
-  const { isAuthenticated, user } = useAuthStore();
+  const { isAuthenticated, user, hasHydrated } = useAuthStore();
+
+  if (!hasHydrated) {
+    return null;
+  }
 
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
