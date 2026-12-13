@@ -45,13 +45,23 @@ app.use(
   })
 );
 
+// In server/src/server.js
+const allowedOrigins = [
+  env.CLIENT_URL,
+  'http://localhost:5173',
+].filter(Boolean);
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || origin === env.CLIENT_URL) {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^https:\/\/apaka-waiter.*\.vercel\.app$/.test(origin)
+      ) {
         callback(null, true);
       } else {
-        callback(new Error('Not allowed by CORS policy'));
+        callback(new Error(`Not allowed by CORS policy: ${origin}`));
       }
     },
     credentials: true,
