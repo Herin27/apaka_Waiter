@@ -6,8 +6,14 @@ import { withoutTenantScope } from '../context/tenantContext.js';
 import { getCachedRestaurantStatus } from '../services/tenantStatusCache.service.js';
 
 let ioInstance = null;
+let socketAttachedServer = null;
 
 export const initSocket = (httpServer) => {
+  if (ioInstance && socketAttachedServer === httpServer) {
+    return ioInstance;
+  }
+  socketAttachedServer = httpServer;
+
   ioInstance = new Server(httpServer, {
     cors: {
       origin: (origin, callback) => {

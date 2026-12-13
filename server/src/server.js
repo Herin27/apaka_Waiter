@@ -99,6 +99,18 @@ app.use('/api/v1', attachImpersonationContext, enforceTenantStatus, v1Routes);
 app.use(notFound);
 app.use(errorHandler);
 
+process.on('uncaughtException', (err) => {
+  if (err && /handleUpgrade|ERR_SOCKET_ALREADY_BOUND|ECONNRESET/i.test(String(err.message || ''))) {
+    console.warn('⚠️ Suppressed transient socket/upgrade error:', err.message);
+    return;
+  }
+  console.error('❌ Uncaught Exception:', err);
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('⚠️ Unhandled Promise Rejection:', reason);
+});
+
 const startServer = async () => {
   await connectDB();
   startAutoConfirmScheduler();
