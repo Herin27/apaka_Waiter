@@ -10,7 +10,23 @@ let ioInstance = null;
 export const initSocket = (httpServer) => {
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: env.CLIENT_URL,
+      origin: (origin, callback) => {
+        const cleanOrigin = String(origin || '').trim().replace(/\/+$/, '');
+        const allowedExact = new Set([
+          String(env.CLIENT_URL || '').trim().replace(/\/+$/, ''),
+          'http://localhost:5173',
+          'http://127.0.0.1:5173',
+        ].filter(Boolean));
+        if (
+          !cleanOrigin ||
+          allowedExact.has(cleanOrigin) ||
+          /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin)
+        ) {
+          callback(null, true);
+        } else {
+          callback(new Error('Socket CORS blocked'));
+        }
+      },
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
       credentials: true,
     },

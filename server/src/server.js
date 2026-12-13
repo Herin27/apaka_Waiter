@@ -45,13 +45,26 @@ app.use(
   })
 );
 
+const normalizeOrigin = (u) => String(u || '').trim().replace(/\/+$/, '');
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || origin === env.CLIENT_URL) {
+      const cleanOrigin = normalizeOrigin(origin);
+      const allowedExact = new Set([
+        normalizeOrigin(env.CLIENT_URL),
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+      ].filter(Boolean));
+
+      if (
+        !cleanOrigin ||
+        allowedExact.has(cleanOrigin) ||
+        /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin)
+      ) {
         callback(null, true);
       } else {
-        callback(new Error('Not allowed by CORS policy'));
+        callback(new Error(`Not allowed by CORS policy: ${origin}`));
       }
     },
     credentials: true,
