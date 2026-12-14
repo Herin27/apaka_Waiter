@@ -201,6 +201,36 @@ export default function CustomerMenuPage() {
     bootstrapTableSession();
   }, [bootstrapTableSession]);
 
+  useEffect(() => {
+    const handleAppResume = () => {
+      if (document.visibilityState === 'visible') {
+        const tok = localStorage.getItem('aw_session_token');
+        if (tok) {
+          api
+            .get('/public/session/cart', { headers: { 'x-session-token': tok } })
+            .then((r) => {
+              if (r?.data?.data) setCart(r.data.data.cart || [], r.data.data.subtotal || 0);
+            })
+            .catch(() => {});
+          api
+            .get('/public/orders', { headers: { 'x-session-token': tok } })
+            .then((r) => {
+              if (Array.isArray(r?.data?.data?.orders)) setOrders(r.data.data.orders);
+            })
+            .catch(() => {});
+        }
+      }
+    };
+    window.addEventListener('visibilitychange', handleAppResume);
+    window.addEventListener('pageshow', handleAppResume);
+    window.addEventListener('focus', handleAppResume);
+    return () => {
+      window.removeEventListener('visibilitychange', handleAppResume);
+      window.removeEventListener('pageshow', handleAppResume);
+      window.removeEventListener('focus', handleAppResume);
+    };
+  }, [setCart]);
+
   useSocket(
     'cart:updated',
     (payload) => {
@@ -677,6 +707,9 @@ export default function CustomerMenuPage() {
         <PayBillAndFeedbackView
           sessionId={sessionId}
           guestName={guest?.nickname || 'Guest 1'}
+          table={table}
+          orders={orders}
+          restaurant={restaurant}
           onBackToTracker={() => setActiveView('tracker')}
         />
       )}

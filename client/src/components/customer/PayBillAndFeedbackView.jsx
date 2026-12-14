@@ -19,9 +19,83 @@ import { cn } from '../../utils/cn';
 
 const TIP_PRESETS = [0, 30, 50, 100];
 
+function normalizeBillResponse(rawData, fallbackTable, fallbackOrders = [], fallbackRestaurant = null) {
+  if (!rawData) return null;
+  if (rawData.bill && Array.isArray(rawData.bill.items)) {
+    return {
+      ...rawData.bill,
+      sessionId: rawData.bill.sessionId || rawData.sessionId,
+      table: rawData.bill.table || fallbackTable || { name: 'Table' },
+      restaurant: rawData.bill.restaurant || fallbackRestaurant || { currency: rawData.currency || 'INR' },
+    };
+  }
+
+  const orders = Array.isArray(rawData.orders) && rawData.orders.length > 0 ? rawData.orders : fallbackOrders;
+  const br = rawData.breakdown || {};
+  const items = [];
+  for (const ord of orders) {
+    if (['CANCELLED', 'REJECTED'].includes(ord.status)) continue;
+    for (const it of ord.items || []) {
+      const qty = Number(it.qty || 1);
+      const price = Number(it.price || 0);
+      items.push({
+        itemId: it.menuItemId || it._id,
+        name: it.name,
+        qty,
+        price,
+        variant: it.variant?.name || '',
+        addedByGuest: it.addedByGuest || 'Guest',
+        lineTotal: Math.round(qty * price * 100) / 100,
+      });
+    }
+  }
+
+  const subtotal = Number(br.subtotal ?? items.reduce((s, i) => s + i.lineTotal, 0));
+  const tax = Number(br.tax ?? 0);
+  const halfTax = Math.round((tax / 2) * 100) / 100;
+  const cgstPercent = subtotal > 0 ? Math.round(((halfTax / subtotal) * 100) * 10) / 10 : 2.5;
+  const sgstPercent = cgstPercent;
+  const serviceCharge = Number(br.serviceCharge ?? 0);
+  const serviceChargePercent =
+    subtotal > 0 && serviceCharge > 0
+      ? Math.round(((serviceCharge / subtotal) * 100) * 10) / 10
+      : 0;
+  const discount = Number(br.discount ?? 0);
+  const tip = Number(br.tipAmount ?? 0);
+  const grandTotal = Number(br.grandTotal ?? Math.max(0, subtotal + tax + serviceCharge - discount + tip));
+  const paidAmount = Number(br.paidAmount ?? 0);
+  const balanceDue = Number(br.balanceDue ?? Math.max(0, grandTotal - paidAmount));
+
+  return {
+    sessionId: rawData.sessionId,
+    table: fallbackTable || { name: 'Table' },
+    restaurant: fallbackRestaurant || { currency: rawData.currency || 'INR' },
+    ordersCount: orders.filter((o) => !['CANCELLED', 'REJECTED'].includes(o.status)).length,
+    items,
+    subtotal,
+    tax,
+    cgst: halfTax,
+    sgst: halfTax,
+    cgstPercent,
+    sgstPercent,
+    serviceCharge,
+    serviceChargePercent,
+    discount,
+    coupon: br.appliedCoupon || null,
+    tip,
+    grandTotal,
+    paidAmount,
+    balanceDue,
+    isFullyPaid: grandTotal > 0 && balanceDue <= 0,
+  };
+}
+
 export default function PayBillAndFeedbackView({
   sessionId,
   guestName = 'Guest 1',
+  table,
+  orders = [],
+  restaurant,
   onBackToTracker,
 }) {
   const [loading, setLoading] = useState(true);
@@ -29,11 +103,9 @@ export default function PayBillAndFeedbackView({
   const [couponCode, setCouponCode] = useState('');
   const [applyingCoupon, setApplyingCoupon] = useState(false);
 
-  // Split mode: 'FULL' | 'EQUAL' | 'BY_GUEST'
   const [splitMode, setSplitMode] = useState('FULL');
   const [splitCount, setSplitCount] = useState(2);
 
-  // Payment & Post-payment Feedback states
   const [paying, setPaying] = useState(false);
   const [paymentDone, setPaymentDone] = useState(false);
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
@@ -48,16 +120,26 @@ export default function PayBillAndFeedbackView({
   const loadBill = useCallback(async () => {
     try {
       const res = await api.get('/public/bill');
-      setBill(res.data.data.bill);
-      if (res.data.data.bill?.isFullyPaid) {
+      const normalized = normalizeBillResponse(res.data?.data, table, orders, restaurant);
+      setBill(normalized);
+      if (normalized?.isFullyPaid) {
         setPaymentDone(true);
       }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Unable to load bill');
+    } catch {
+      const activeOrders = (orders || []).filter((o) => !['CANCELLED', 'REJECTED'].includes(o.status));
+      if (activeOrders.length > 0) {
+        const fallback = normalizeBillResponse(
+          { sessionId, orders: activeOrders, currency: restaurant?.currency || 'INR' },
+          table,
+          activeOrders,
+          restaurant
+        );
+        setBill(fallback);
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [sessionId, table, orders, restaurant]);
 
   useEffect(() => {
     loadBill();
@@ -66,7 +148,7 @@ export default function PayBillAndFeedbackView({
   const handleSelectTip = async (tipAmount) => {
     try {
       const res = await api.patch('/public/bill/tip', { tipAmount });
-      setBill(res.data.data.bill);
+      setBill(normalizeBillResponse(res.data?.data, table, orders, restaurant) || bill);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update tip');
     }
@@ -78,8 +160,8 @@ export default function PayBillAndFeedbackView({
     setApplyingCoupon(true);
     try {
       const res = await api.post('/public/bill/apply-coupon', { code: couponCode.trim() });
-      setBill(res.data.data.bill);
-      toast.success(res.data.data.message);
+      setBill(normalizeBillResponse(res.data?.data, table, orders, restaurant) || bill);
+      toast.success(res.data?.data?.message || 'Coupon applied');
       setCouponCode('');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Invalid coupon');
@@ -91,11 +173,9 @@ export default function PayBillAndFeedbackView({
   const handleRemoveCoupon = async () => {
     try {
       const res = await api.delete('/public/bill/remove-coupon');
-      setBill(res.data.data.bill);
+      setBill(normalizeBillResponse(res.data?.data, table, orders, restaurant) || bill);
       toast.success('Coupon removed');
-    } catch {
-      // Ignore
-    }
+    } catch {}
   };
 
   const getPayableNow = () => {
@@ -123,7 +203,6 @@ export default function PayBillAndFeedbackView({
       });
       const rzpData = orderRes.data.data;
 
-      // Simulated Razorpay test flow if live test keys aren't set in server .env
       if (rzpData.simulated || !window.Razorpay) {
         const verifyRes = await api.post('/public/payments/razorpay/verify', {
           razorpay_order_id: rzpData.razorpayOrderId,
@@ -133,9 +212,9 @@ export default function PayBillAndFeedbackView({
           simulated: true,
           splitMeta: { mode: splitMode, label: guestName },
         });
-        setBill(verifyRes.data.data.bill);
+        setBill(normalizeBillResponse(verifyRes.data?.data, table, orders, restaurant) || bill);
         setPaymentDone(true);
-        toast.success('Razorpay Test Payment Successful!');
+        toast.success('Payment Successful!');
         setPaying(false);
         return;
       }
@@ -144,8 +223,8 @@ export default function PayBillAndFeedbackView({
         key: rzpData.keyId,
         amount: rzpData.amount,
         currency: rzpData.currency,
-        name: bill.restaurant.name,
-        description: `Table ${bill.table.name} Bill Settlement`,
+        name: bill.restaurant?.name || 'Aapka Waiter',
+        description: `Table ${bill.table?.name || ''} Bill Settlement`,
         order_id: rzpData.razorpayOrderId,
         handler: async (response) => {
           try {
@@ -156,7 +235,7 @@ export default function PayBillAndFeedbackView({
               amount: amountToPay,
               splitMeta: { mode: splitMode, label: guestName },
             });
-            setBill(verifyRes.data.data.bill);
+            setBill(normalizeBillResponse(verifyRes.data?.data, table, orders, restaurant) || bill);
             setPaymentDone(true);
             toast.success('Payment verified & settled!');
           } catch (err) {
@@ -165,16 +244,14 @@ export default function PayBillAndFeedbackView({
             setPaying(false);
           }
         },
-        modal: {
-          ondismiss: () => setPaying(false),
-        },
+        modal: { ondismiss: () => setPaying(false) },
         theme: { color: '#E8591A' },
       };
 
       const rzpInstance = new window.Razorpay(options);
       rzpInstance.open();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not initialize Razorpay checkout');
+      toast.error(err.response?.data?.message || 'Could not initialize payment');
       setPaying(false);
     }
   };
@@ -186,7 +263,7 @@ export default function PayBillAndFeedbackView({
         tipAmount: bill?.tip || 0,
         method: 'COUNTER',
       });
-      setBill(res.data.data.bill);
+      setBill(normalizeBillResponse(res.data?.data, table, orders, restaurant) || bill);
       toast.success('Cashier notified! You can pay Cash or UPI at the counter.');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to notify counter');
@@ -218,7 +295,7 @@ export default function PayBillAndFeedbackView({
     );
   }
 
-  if (!bill || bill.items.length === 0) {
+  if (!bill || !Array.isArray(bill.items) || bill.items.length === 0) {
     return (
       <Card className="p-6 text-center space-y-4">
         <p className="text-sm text-zinc-400">No billable orders in this session yet.</p>
@@ -228,11 +305,11 @@ export default function PayBillAndFeedbackView({
   }
 
   const currency = bill.restaurant?.currency || 'INR';
+  const targetSessionId = bill.sessionId || sessionId;
   const invoiceDownloadUrl = `${
     import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1'
-  }/public/sessions/${bill.sessionId}/invoice.pdf`;
+  }/public/sessions/${targetSessionId}/invoice.pdf`;
 
-  // POST-PAYMENT SUCCESS + INVOICE DOWNLOAD + FEEDBACK SCREEN
   if (paymentDone || bill.isFullyPaid) {
     return (
       <div className="space-y-5 pb-12">
@@ -342,10 +419,9 @@ export default function PayBillAndFeedbackView({
           <ArrowLeft className="h-4 w-4" />
           Back to Orders
         </button>
-        <Badge tone="orange">Table {bill.table.name}</Badge>
+        <Badge tone="orange">Table {bill.table?.name || 'Table'}</Badge>
       </div>
 
-      {/* Itemized Bill Summary */}
       <Card glow className="p-5 space-y-4">
         <div className="flex items-center justify-between border-b border-border-subtle pb-3">
           <div className="flex items-center gap-2">
@@ -369,7 +445,6 @@ export default function PayBillAndFeedbackView({
           ))}
         </div>
 
-        {/* Coupon Input */}
         {bill.coupon ? (
           <div className="flex items-center justify-between rounded-xl bg-emerald-500/15 border border-emerald-500/35 px-3 py-2 text-xs">
             <span className="font-bold text-emerald-300">
@@ -397,7 +472,6 @@ export default function PayBillAndFeedbackView({
           </form>
         )}
 
-        {/* Tip Selector */}
         <div className="space-y-2 pt-1">
           <span className="text-xs font-bold text-zinc-400">Add a Tip for Staff</span>
           <div className="grid grid-cols-4 gap-2">
@@ -419,7 +493,6 @@ export default function PayBillAndFeedbackView({
           </div>
         </div>
 
-        {/* Tax & Total Breakdown */}
         <div className="space-y-1.5 border-t border-border-subtle pt-3 text-xs">
           <div className="flex justify-between text-zinc-400">
             <span>Subtotal</span>
@@ -464,7 +537,6 @@ export default function PayBillAndFeedbackView({
         </div>
       </Card>
 
-      {/* Split Options */}
       <Card className="p-4 space-y-3">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400">
           <Users className="h-3.5 w-3.5 text-accent" />
@@ -515,7 +587,6 @@ export default function PayBillAndFeedbackView({
         )}
       </Card>
 
-      {/* Payment Actions */}
       <div className="space-y-2.5">
         <Button
           variant="primary"

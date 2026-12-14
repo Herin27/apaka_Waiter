@@ -24,7 +24,7 @@ const signToken = (user) => {
 const cookieOptions = () => ({
   httpOnly: true,
   secure: env.NODE_ENV === "production",
-  sameSite: env.NODE_ENV === "production" ? "none" : "lax",
+  sameSite: env.NODE_ENV === "production" ? "strict" : "lax",
   maxAge: 7 * 24 * 60 * 60 * 1000,
   path: "/",
 });
@@ -45,9 +45,7 @@ const sanitizeUser = (user, allowedScreens = []) => ({
 
 export const login = asyncHandler(async (req, res, next) => {
   const { email, password } = req.body;
-  const normalizedEmail = String(email || "")
-    .trim()
-    .toLowerCase();
+  const normalizedEmail = String(email || "").trim().toLowerCase();
   const invalidMsg = "Invalid email or password.";
 
   const user = await withoutTenantScope(async () => {
@@ -102,7 +100,7 @@ export const logout = asyncHandler(async (_req, res) => {
     .clearCookie("aw_token", {
       httpOnly: true,
       secure: env.NODE_ENV === "production",
-      sameSite: env.NODE_ENV === "production" ? "none" : "lax",
+      sameSite: env.NODE_ENV === "production" ? "strict" : "lax",
       path: "/",
     })
     .status(200)
