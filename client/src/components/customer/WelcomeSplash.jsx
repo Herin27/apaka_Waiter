@@ -1,8 +1,11 @@
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { UtensilsCrossed, ArrowRight, Sparkles, MapPin } from 'lucide-react';
 import { Button, Card } from '../ui';
 
 export default function WelcomeSplash({ restaurant, branch, table, guest, onViewMenu }) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex min-h-[75vh] flex-col items-center justify-center py-6">
       <motion.div
@@ -32,7 +35,7 @@ export default function WelcomeSplash({ restaurant, branch, table, guest, onView
 
             <div className="space-y-1">
               <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">
-                {restaurant?.name || 'Welcome to'}
+                {t('welcome')} {restaurant?.name || ''}
               </p>
               <h2 className="text-lg font-bold text-white">{branch?.name}</h2>
               {branch?.address && (
@@ -46,7 +49,7 @@ export default function WelcomeSplash({ restaurant, branch, table, guest, onView
             <div className="inline-flex items-center gap-2 rounded-2xl bg-accent/15 border border-accent/45 px-5 py-2 shadow-orange-glow">
               <Sparkles className="h-4 w-4 text-accent" />
               <span className="text-base font-extrabold tracking-wide text-white">
-                Table {table?.name}
+                {t('table')} {table?.name}
               </span>
               {table?.section && (
                 <span className="text-xs font-medium text-zinc-300">• {table.section}</span>
@@ -64,14 +67,13 @@ export default function WelcomeSplash({ restaurant, branch, table, guest, onView
                 <span className="text-accent">waiter</span>
               </h1>
               <p className="text-xs text-zinc-400 max-w-xs mx-auto">
-                Joined as <span className="text-white font-semibold">{guest?.nickname || 'Guest 1'}</span>.
-                Browse our menu, customize dishes, and order straight to your table.
+                {guest?.nickname || 'Guest 1'}
               </p>
             </motion.div>
 
             <div className="w-full pt-2">
               <Button size="lg" className="w-full text-base" onClick={onViewMenu}>
-                View Menu
+                {t('viewMenu')}
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </div>

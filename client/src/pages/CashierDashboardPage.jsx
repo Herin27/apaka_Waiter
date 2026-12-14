@@ -57,6 +57,7 @@ export default function CashierDashboardPage() {
 
   const [zDate, setZDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [zReport, setZReport] = useState(null);
+  const [billRequestedSessionIds, setBillRequestedSessionIds] = useState([]);
 
   const normalizeEntry = (raw) => {
     const bill = raw.bill || {
@@ -90,6 +91,13 @@ export default function CashierDashboardPage() {
       const rawList = res.data?.data?.openTables || res.data?.data?.tables || [];
       const list = rawList.map(normalizeEntry).filter((x) => x.sessionId);
       setOpenTables(list);
+
+      const needsBillIds = list
+        .filter((x) => x.table?.status === 'NEEDS_BILL')
+        .map((x) => String(x.sessionId));
+      if (needsBillIds.length > 0) {
+        setBillRequestedSessionIds((prev) => Array.from(new Set([...prev, ...needsBillIds])));
+      }
 
       if (list.length > 0) {
         const current =
@@ -144,6 +152,28 @@ export default function CashierDashboardPage() {
   useSocket('bill:paid', () => {
     fetchOpenTables();
     fetchRecentPayments();
+  });
+
+  useSocket('call:new', (payload) => {
+    const call = payload?.call;
+    if (call?.type === 'BILL') {
+      const sid = call.sessionId?._id || call.sessionId;
+      if (sid) {
+        setBillRequestedSessionIds((prev) => (prev.includes(String(sid)) ? prev : [...prev, String(sid)]));
+      }
+      toast(`Bill requested from Table ${call.tableId?.name || ''}!`, { icon: '🧾' });
+      fetchOpenTables();
+    }
+  });
+
+  useSocket('table:updated', (payload) => {
+    const tbl = payload?.table;
+    if (tbl?.status === 'NEEDS_BILL' && tbl?.currentSessionId) {
+      setBillRequestedSessionIds((prev) =>
+        prev.includes(String(tbl.currentSessionId)) ? prev : [...prev, String(tbl.currentSessionId)]
+      );
+    }
+    fetchOpenTables();
   });
 
   const handleSelectTable = (entry) => {
@@ -358,9 +388,15 @@ export default function CashierDashboardPage() {
                     )}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-extrabold text-white">
-                        Table {entry.table?.name || 'T1'}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-extrabold text-white">
+                          Table {entry.table?.name || 'T1'}
+                        </span>
+                        {(billRequestedSessionIds.includes(String(entry.sessionId)) ||
+                          entry.table?.status === 'NEEDS_BILL') && (
+                          <Badge tone="amber">Bill Requested</Badge>
+                        )}
+                      </div>
                       <StatusPill status={entry.table?.status || 'SEATED'} />
                     </div>
                     <div className="mt-1.5 flex items-center justify-between text-xs">
@@ -441,16 +477,30 @@ export default function CashierDashboardPage() {
                         Apply
                       </Button>
                     </form>
-                    <div className="flex gap-2 items-end">
-                      <Input
-                        label="Tip (₹)"
-                        type="number"
-                        value={tipInput}
-                        onChange={(e) => setTipInput(e.target.value)}
-                      />
-                      <Button type="button" size="sm" variant="secondary" onClick={handleUpdateTip}>
-                        Save Tip
-                      </Button>
+                    <div className="space-y-1.5">
+                      <div className="flex gap-2 items-end">
+                        <Input
+                          label="Tip (₹)"
+                          type="number"
+                          value={tipInput}
+                          onChange={(e) => setTipInput(e.target.value)}
+                        />
+                        <Button type="button" size="sm" variant="secondary" onClick={handleUpdateTip}>
+                          Save Tip
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[0, 30, 50, 100].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setTipInput(String(preset))}
+                            className="rounded-lg bg-surface-2 hover:bg-surface-3 border border-border-subtle px-2 py-1 text-[11px] font-bold text-zinc-300 cursor-pointer"
+                          >
+                            {preset === 0 ? '₹0' : `+₹${preset}`}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
 

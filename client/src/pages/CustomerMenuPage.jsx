@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
@@ -40,6 +41,7 @@ const DEFAULT_FILTERS = {
 
 export default function CustomerMenuPage() {
   const { branchSlug, token: qrToken } = useParams();
+  const { t } = useTranslation();
 
   const language = useUIStore((s) => s.language);
   const {
@@ -488,7 +490,7 @@ export default function CustomerMenuPage() {
         <div className="mb-4 flex items-center justify-between gap-2 rounded-2xl bg-red-500/15 border border-red-500/40 px-4 py-2.5 text-xs text-red-200">
           <span className="inline-flex items-center gap-2 font-semibold">
             <WifiOff className="h-4 w-4 text-red-400" />
-            You are offline. Reconnecting automatically...
+            {t('offlineBanner')}
           </span>
         </div>
       )}
@@ -598,7 +600,7 @@ export default function CustomerMenuPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search dishes, ingredients, tags..."
+                placeholder={t('searchPlaceholder')}
                 className="w-full h-11 rounded-2xl bg-surface-1 border border-border-subtle pl-10 pr-9 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-accent"
               />
               {searchQuery && (
@@ -726,7 +728,7 @@ export default function CustomerMenuPage() {
                 </span>
                 <div className="text-left">
                   <p className="text-xs font-extrabold uppercase tracking-wide">
-                    View Shared Cart
+                    {t('viewSharedCart')}
                   </p>
                   <p className="text-[11px] text-white/85">
                     Est. {formatCurrency(estimatedTotal, currency)} incl. taxes
