@@ -38,7 +38,7 @@ const STEPS = [
   {
     num: '03',
     title: 'Split Bill & Instant Review',
-    desc: 'Pay via UPI, Cash, Card, or Razorpay, download GST PDF invoices, and share instant dining feedback.',
+    desc: 'Call waiter for the bill in one tap, settle at the Cashier POS, download GST PDF invoices, and share instant dining feedback.',
   },
 ];
 

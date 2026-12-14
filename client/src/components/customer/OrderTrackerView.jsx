@@ -308,7 +308,7 @@ export default function OrderTrackerView({
         </Button>
         <Button variant="primary" disabled={billCooldown > 0} onClick={onRequestBill}>
           <Receipt className="h-4 w-4" />
-          View / Pay Bill
+          {billCooldown > 0 ? `Bill Requested (${billCooldown}s)` : 'Call Waiter for Bill'}
         </Button>
       </div>
 

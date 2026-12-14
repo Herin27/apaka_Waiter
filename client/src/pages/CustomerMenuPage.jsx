@@ -11,7 +11,7 @@ import {
   CheckCircle2,
   ClipboardList,
   UtensilsCrossed,
-  CreditCard,
+  Receipt,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -29,7 +29,6 @@ import FilterDrawer from '../components/customer/FilterDrawer';
 import CartDrawer from '../components/customer/CartDrawer';
 import OrderTrackerView from '../components/customer/OrderTrackerView';
 import CallWaiterSheet from '../components/customer/CallWaiterSheet';
-import PayBillAndFeedbackView from '../components/customer/PayBillAndFeedbackView';
 
 const DEFAULT_FILTERS = {
   isVeg: false,
@@ -151,7 +150,11 @@ export default function CustomerMenuPage() {
           const ordRes = await api.get('/public/orders', {
             headers: { 'x-session-token': activeToken },
           }).catch(() => null);
-          setOrders(ordRes?.data?.data?.orders || []);
+          const existingOrders = ordRes?.data?.data?.orders || [];
+          setOrders(existingOrders);
+          if (existingOrders.length > 0) {
+            setActiveView((prev) => (prev === 'splash' ? 'tracker' : prev));
+          }
           setBootState('ready');
           return;
         } catch {
@@ -180,7 +183,11 @@ export default function CustomerMenuPage() {
       const ordRes = await api.get('/public/orders', {
         headers: { 'x-session-token': started.sessionToken },
       }).catch(() => null);
-      setOrders(ordRes?.data?.data?.orders || []);
+      const existingOrders = ordRes?.data?.data?.orders || [];
+      setOrders(existingOrders);
+      if (existingOrders.length > 0) {
+        setActiveView((prev) => (prev === 'splash' ? 'tracker' : prev));
+      }
       setBootState('ready');
     } catch (err) {
       const msg =
@@ -282,7 +289,8 @@ export default function CustomerMenuPage() {
   useSocket(
     'bill:paid',
     () => {
-      setActiveView('bill');
+      fetchSessionOrders();
+      toast.success('Bill settled! Thank you for dining with us.');
     },
     { mode: 'customer', enabled: Boolean(sessionToken) }
   );
@@ -418,12 +426,9 @@ export default function CustomerMenuPage() {
       setCallCooldowns((prev) => ({ ...prev, [type]: 60 }));
       toast.success(
         type === 'BILL'
-          ? 'Bill requested! Opening bill summary...'
+          ? 'Waiter notified for your bill! They will bring your bill shortly.'
           : 'Staff notified! Someone is on the way.'
       );
-      if (type === 'BILL') {
-        setActiveView('bill');
-      }
     } catch (err) {
       const msg = err.response?.data?.message || 'Unable to send request';
       toast.error(msg);
@@ -568,15 +573,12 @@ export default function CustomerMenuPage() {
             {orders.length > 0 && (
               <button
                 type="button"
-                onClick={() => setActiveView('bill')}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer ${
-                  activeView === 'bill'
-                    ? 'bg-accent text-white shadow-orange-glow'
-                    : 'text-zinc-400 hover:text-white'
-                }`}
+                disabled={(callCooldowns.BILL || 0) > 0}
+                onClick={() => handleTriggerWaiterCall('BILL')}
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer bg-surface-2 hover:bg-surface-3 text-accent border border-accent/40 disabled:opacity-50"
               >
-                <CreditCard className="h-3.5 w-3.5" />
-                Pay Bill
+                <Receipt className="h-3.5 w-3.5" />
+                {(callCooldowns.BILL || 0) > 0 ? `Bill (${callCooldowns.BILL}s)` : 'Request Bill'}
               </button>
             )}
           </div>
@@ -698,30 +700,19 @@ export default function CustomerMenuPage() {
           orders={orders}
           currency={currency}
           onAddMoreItems={() => setActiveView('menu')}
-          onRequestBill={() => setActiveView('bill')}
-          billCooldown={0}
+          onRequestBill={() => handleTriggerWaiterCall('BILL')}
+          billCooldown={callCooldowns.BILL || 0}
         />
       )}
 
-      {activeView === 'bill' && (
-        <PayBillAndFeedbackView
-          sessionId={sessionId}
-          guestName={guest?.nickname || 'Guest 1'}
-          table={table}
-          orders={orders}
-          restaurant={restaurant}
-          onBackToTracker={() => setActiveView('tracker')}
-        />
-      )}
-
-      {activeView !== 'splash' && activeView !== 'bill' && (
+      {activeView !== 'splash' && (
         <CallWaiterSheet
           cooldowns={callCooldowns}
           onTriggerCall={handleTriggerWaiterCall}
         />
       )}
 
-      {activeView !== 'splash' && activeView !== 'bill' && totalCartItems > 0 && (
+      {activeView !== 'splash' && totalCartItems > 0 && (
         <div className="fixed bottom-4 left-0 right-0 z-30 px-4">
           <div className="mx-auto max-w-xl">
             <button

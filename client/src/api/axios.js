@@ -7,9 +7,22 @@ const api = axios.create({
   withCredentials: true,
 });
 
+const getStoredStaffToken = () => {
+  try {
+    const direct = localStorage.getItem('aw_token');
+    if (direct) return direct;
+    const raw = localStorage.getItem('aapka-waiter-auth');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return parsed?.state?.token || null;
+    }
+  } catch {}
+  return null;
+};
+
 api.interceptors.request.use(
   (config) => {
-    const staffToken = localStorage.getItem('aw_token');
+    const staffToken = getStoredStaffToken();
     if (staffToken && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${staffToken}`;
     }

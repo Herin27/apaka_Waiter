@@ -100,10 +100,21 @@ export default function AdminTablesPage() {
     }
   };
 
+  const fixClientOrigin = (url) => {
+    if (!url || typeof window === 'undefined') return url;
+    try {
+      const parsed = new URL(url);
+      if (parsed.hostname === 'localhost' && window.location.hostname !== 'localhost') {
+        return `${window.location.origin}${parsed.pathname}`;
+      }
+    } catch {}
+    return url;
+  };
+
   const handlePreviewQr = async (tbl) => {
     try {
       const res = await api.get(`/tables/${tbl._id}/qr?format=json`);
-      setQrPreview(res.data.data);
+      setQrPreview({ ...res.data.data, qrUrl: fixClientOrigin(res.data.data?.qrUrl) });
     } catch {
       toast.error('Could not generate QR preview');
     }

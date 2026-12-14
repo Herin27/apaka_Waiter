@@ -6,7 +6,7 @@ import { cn } from '../../utils/cn';
 const CALL_OPTIONS = [
   { type: 'WAITER', label: 'Call Waiter', desc: 'Need assistance at your table', icon: BellRing },
   { type: 'WATER', label: 'Water & Cutlery', desc: 'Request drinking water or plates', icon: Droplets },
-  { type: 'BILL', label: 'Request Bill', desc: 'Ready to settle your table tab', icon: Receipt },
+  { type: 'BILL', label: 'Call Waiter for Bill', desc: 'Ask waiter to bring your table bill', icon: Receipt },
   { type: 'CLEAN', label: 'Clean Table', desc: 'Clear used plates or wipe table', icon: Sparkles },
   { type: 'HELP', label: 'Urgent Help', desc: 'Speak with manager or staff', icon: HelpCircle },
 ];

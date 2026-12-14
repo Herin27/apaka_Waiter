@@ -59,7 +59,7 @@ const generateBackupCodes = () => {
 const superCookieOptions = () => ({
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
-  sameSite: env.NODE_ENV === 'production' ? 'strict' : 'lax',
+  sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
   maxAge: 2 * 60 * 60 * 1000,
   path: '/',
 });
@@ -179,7 +179,7 @@ export const superLogout = asyncHandler(async (req, res) => {
     .clearCookie('aw_super_token', {
       httpOnly: true,
       secure: env.NODE_ENV === 'production',
-      sameSite: env.NODE_ENV === 'production' ? 'strict' : 'lax',
+      sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
       path: '/',
     })
     .status(200)
