@@ -3,7 +3,7 @@ import { env } from '../config/env.js';
 
 export const errorHandler = (err, _req, res, _next) => {
   let statusCode = err.statusCode || 500;
-  let message = err.message || 'Internal Server Error';
+  let message = statusCode >= 500 && env.NODE_ENV === 'production' ? 'Internal Server Error' : (err.message || 'Internal Server Error');
   let errors = err.errors || undefined;
 
   if (err instanceof multer.MulterError) {
@@ -54,6 +54,6 @@ export const errorHandler = (err, _req, res, _next) => {
     ...(err.supportContact ? { supportContact: err.supportContact } : {}),
     ...(err.tenantMeta ? { tenantMeta: err.tenantMeta } : {}),
     ...(errors ? { errors } : {}),
-    ...(env.NODE_ENV !== 'production' && err.stack ? { stack: err.stack } : {}),
+    ...(env.NODE_ENV === 'development' && err.stack ? { stack: err.stack } : {}),
   });
 };

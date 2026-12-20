@@ -30,6 +30,24 @@ export const getSettings = asyncHandler(async (req, res, next) => {
 
 // PATCH /api/v1/settings
 export const updateSettings = asyncHandler(async (req, res, next) => {
+  if (req.body?.logo !== undefined && req.body.logo !== '') {
+    const logoStr = String(req.body.logo).trim();
+    if (!/^(https?:\/\/|\/uploads\/)/i.test(logoStr)) {
+      return next(new ApiError(400, 'Logo URL must start with https://, http://, or /uploads/'));
+    }
+  }
+  if (req.body?.geofence) {
+    const { lat, lng, radiusMeters } = req.body.geofence;
+    if (lat !== undefined && (Number(lat) < -90 || Number(lat) > 90)) {
+      return next(new ApiError(400, 'Latitude must be between -90 and 90.'));
+    }
+    if (lng !== undefined && (Number(lng) < -180 || Number(lng) > 180)) {
+      return next(new ApiError(400, 'Longitude must be between -180 and 180.'));
+    }
+    if (radiusMeters !== undefined && Number(radiusMeters) <= 0) {
+      return next(new ApiError(400, 'Geofence radius must be greater than 0 meters.'));
+    }
+  }
   const branchId = req.body.branchId || req.user.branchId;
   const branch = await Branch.findById(branchId);
   if (!branch) return next(new ApiError(404, 'Branch not found.'));

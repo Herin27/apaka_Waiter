@@ -140,7 +140,9 @@ export const getSessionBill = asyncHandler(async (req, res, next) => {
 
 export const applyCouponToBill = asyncHandler(async (req, res, next) => {
   const { code } = req.body;
-  const session = await TableSession.findById(req.session._id);
+  const targetSessionId = req.session?._id || req.body?.sessionId || req.params?.id || req.params?.sessionId;
+  if (!targetSessionId) return next(new ApiError(400, 'sessionId is required.'));
+  const session = await TableSession.findById(targetSessionId);
   if (!session || session.status !== "OPEN") {
     return next(new ApiError(404, "Active table session not found."));
   }
@@ -223,7 +225,9 @@ export const applyCouponToBill = asyncHandler(async (req, res, next) => {
 });
 
 export const removeCouponFromBill = asyncHandler(async (req, res, next) => {
-  const session = await TableSession.findById(req.session._id);
+  const targetSessionId = req.session?._id || req.body?.sessionId || req.params?.id || req.params?.sessionId;
+  if (!targetSessionId) return next(new ApiError(400, 'sessionId is required.'));
+  const session = await TableSession.findById(targetSessionId);
   if (!session || session.status !== "OPEN") {
     return next(new ApiError(404, "Active table session not found."));
   }
@@ -250,7 +254,7 @@ export const removeCouponFromBill = asyncHandler(async (req, res, next) => {
 });
 
 export const customerPayAtCounter = asyncHandler(async (req, res, next) => {
-  const sessionId = req.session?._id || req.body?.sessionId;
+  const sessionId = req.session?._id || req.params?.id || req.params?.sessionId || req.body?.sessionId;
   const session = await TableSession.findById(sessionId);
   if (!session || session.status !== "OPEN") {
     return next(new ApiError(404, "Active table session not found."));
@@ -321,7 +325,7 @@ export const customerPayAtCounter = asyncHandler(async (req, res, next) => {
 });
 
 export const createRazorpayOrder = asyncHandler(async (req, res, next) => {
-  const sessionId = req.session?._id || req.body?.sessionId;
+  const sessionId = req.session?._id || req.params?.id || req.params?.sessionId || req.body?.sessionId;
   const session = await TableSession.findById(sessionId);
   if (!session || session.status !== "OPEN") {
     return next(new ApiError(404, "Active table session not found."));
@@ -390,18 +394,18 @@ export const verifyRazorpayPayment = asyncHandler(async (req, res, next) => {
     return next(new ApiError(404, "Table session not found."));
   }
 
-  if (
-    env.RAZORPAY_KEY_SECRET &&
-    razorpay_signature &&
-    !String(razorpay_order_id).startsWith("order_dining_")
-  ) {
-    const expected = crypto
-      .createHmac("sha256", env.RAZORPAY_KEY_SECRET)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest("hex");
-    if (expected !== razorpay_signature) {
-      return next(new ApiError(400, "Invalid Razorpay payment signature."));
-    }
+  if (!env.RAZORPAY_KEY_SECRET) {
+    return next(new ApiError(503, "Online payment verification is not configured."));
+  }
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    return next(new ApiError(400, "Missing Razorpay payment verification fields."));
+  }
+  const expectedSig = crypto
+    .createHmac("sha256", env.RAZORPAY_KEY_SECRET)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest("hex");
+  if (expectedSig !== razorpay_signature) {
+    return next(new ApiError(400, "Invalid Razorpay payment signature."));
   }
 
   const orders = await Order.find({
@@ -445,7 +449,9 @@ export const verifyRazorpayPayment = asyncHandler(async (req, res, next) => {
 
 export const downloadSessionInvoicePdf = asyncHandler(
   async (req, res, next) => {
-    const session = await TableSession.findById(req.session._id).lean();
+    const targetSessionId = req.session?._id || req.params?.id || req.params?.sessionId;
+    if (!targetSessionId) return next(new ApiError(401, 'Authentication required.'));
+    const session = await TableSession.findById(targetSessionId).lean();
     if (!session) {
       return next(new ApiError(404, "Table session not found."));
     }
@@ -536,7 +542,7 @@ export const downloadSessionInvoicePdf = asyncHandler(
 );
 
 export const submitCustomerFeedback = asyncHandler(async (req, res, next) => {
-  const sessionId = req.session?._id || req.body?.sessionId;
+  const sessionId = req.session?._id || req.params?.id || req.params?.sessionId || req.body?.sessionId;
   const session = await TableSession.findById(sessionId).lean();
   if (!session) {
     return next(new ApiError(404, "Table session not found."));
@@ -1275,14 +1281,15 @@ export const verifyHotelRazorpayPayment = asyncHandler(
 
 export const handleRazorpayWebhook = asyncHandler(async (req, res, next) => {
   const sig = req.headers["x-razorpay-signature"];
-  if (env.RAZORPAY_WEBHOOK_SECRET && req.rawBody) {
-    const expected = crypto
-      .createHmac("sha256", env.RAZORPAY_WEBHOOK_SECRET)
-      .update(req.rawBody)
-      .digest("hex");
-    if (expected !== sig) {
-      return next(new ApiError(400, "Invalid webhook signature"));
-    }
+  if (!env.RAZORPAY_WEBHOOK_SECRET || !req.rawBody || !sig) {
+    return next(new ApiError(400, "Webhook signature verification failed."));
+  }
+  const expected = crypto
+    .createHmac("sha256", env.RAZORPAY_WEBHOOK_SECRET)
+    .update(req.rawBody)
+    .digest("hex");
+  if (expected !== sig) {
+    return next(new ApiError(400, "Invalid webhook signature"));
   }
 
   const rzpOrderId = req.body?.payload?.payment?.entity?.order_id;
@@ -1327,7 +1334,7 @@ export const handleRazorpayWebhook = asyncHandler(async (req, res, next) => {
   res.status(200).json({ received: true });
 });
 export const updateSessionTip = asyncHandler(async (req, res, next) => {
-  const sessionId = req.session?._id || req.body?.sessionId;
+  const sessionId = req.session?._id || req.params?.id || req.params?.sessionId || req.body?.sessionId;
   const session = await TableSession.findById(sessionId);
   if (!session || session.status !== "OPEN") {
     return next(new ApiError(404, "Active table session not found."));
@@ -1537,9 +1544,19 @@ export const createCoupon = asyncHandler(async (req, res, next) => {
     branchId: bodyBranchId,
   } = req.body || {};
 
-  const branchId = bodyBranchId || req.user?.branchId;
+  const branchId = req.user?.role === 'superadmin' ? (bodyBranchId || req.user?.branchId) : req.user?.branchId;
   if (!code || discountValue === undefined || !branchId) {
     return next(new ApiError(400, 'code, discountValue, and branchId are required.'));
+  }
+  const numVal = Number(discountValue);
+  if (!Number.isFinite(numVal) || numVal <= 0) {
+    return next(new ApiError(400, 'discountValue must be a positive number.'));
+  }
+  if (discountType === 'PERCENT' && numVal > 100) {
+    return next(new ApiError(400, 'Percentage discount cannot exceed 100%.'));
+  }
+  if (validFrom && validUntil && new Date(validFrom) > new Date(validUntil)) {
+    return next(new ApiError(400, 'validFrom cannot be after validUntil.'));
   }
 
   const branch = await Branch.findById(branchId).lean();

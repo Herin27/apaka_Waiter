@@ -115,12 +115,12 @@ export const reorderCategoriesSchema = z.object({
 // Menu Items (Part 3)
 const variantItemSchema = z.object({
   name: z.string().min(1).trim(),
-  price: z.number().min(0),
+  price: z.number().min(0, 'Price cannot be negative').max(100000, 'Price cannot exceed ₹1,00,000'),
 });
 
 const addonItemSchema = z.object({
   name: z.string().min(1).trim(),
-  price: z.number().min(0),
+  price: z.number().min(0, 'Price cannot be negative').max(100000, 'Price cannot exceed ₹1,00,000'),
 });
 
 export const createMenuItemSchema = z.object({
@@ -128,7 +128,7 @@ export const createMenuItemSchema = z.object({
     categoryId: objectIdSchema,
     name: localizedNameSchema,
     description: localizedDescSchema.optional().default({ en: '', hi: '', gu: '' }),
-    price: z.number().min(0),
+    price: z.number().min(0, 'Price cannot be negative').max(100000, 'Price cannot exceed ₹1,00,000'),
     image: z.string().trim().optional().default(''),
     isVeg: z.boolean().optional().default(true),
     isVegan: z.boolean().optional().default(false),

@@ -257,7 +257,14 @@ export default function App() {
           />
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={
+          <div className="min-h-screen flex flex-col items-center justify-center bg-[#0B0B0C] text-white px-4 text-center space-y-4">
+            <h1 className="text-6xl font-extrabold text-[#E8591A]">404</h1>
+            <p className="text-xl font-bold">Page Not Found</p>
+            <p className="text-sm text-zinc-400 max-w-md">The page you are looking for does not exist or has been moved.</p>
+            <a href="/" className="inline-flex items-center rounded-xl bg-[#E8591A] px-5 py-2.5 text-sm font-bold text-white hover:opacity-90 transition">Go Back Home</a>
+          </div>
+        } />
       </Routes>
     </BrowserRouter>
   );

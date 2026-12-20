@@ -1,3 +1,4 @@
+import { env } from '../config/env.js';
 import mongoose from 'mongoose';
 import {
   Branch,
@@ -283,7 +284,7 @@ export const getAnalyticsDashboard = asyncHandler(async (req, res) => {
   const avgRating =
     feedbacks.length > 0
       ? round2(feedbacks.reduce((s, f) => s + f.rating, 0) / feedbacks.length)
-      : 4.8;
+      : null;
 
   const waiterPerformance = Array.from(waiterStats.values()).map((w) => ({
     waiter: w.waiter,
@@ -436,21 +437,32 @@ export const updateMenuItemRecipe = asyncHandler(async (req, res, next) => {
 // 3. LOYALTY & CUSTOMERS (OTP STUB + POINTS)
 // ==========================================
 
-const otpStubStore = new Map(); // phone -> otp
+const otpStubStore = new Map(); // phone -> { otp, expiresAt, attempts }
+const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
 
 export const sendCustomerOtpStub = asyncHandler(async (req, res, next) => {
   const phone = String(req.body.phone || '').trim();
-  if (phone.length < 8) return next(new ApiError(400, 'Valid phone number is required.'));
+  if (!/^\+?[0-9]{8,15}$/.test(phone)) {
+    return next(new ApiError(400, 'Valid phone number is required.'));
+  }
 
-  const otp = String(Math.floor(1000 + Math.random() * 9000));
-  otpStubStore.set(phone, otp);
-  console.log(`📲 [DEV LOYALTY OTP] Phone: ${phone} -> OTP: ${otp}`);
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  otpStubStore.set(phone, {
+    otp,
+    expiresAt: Date.now() + OTP_TTL_MS,
+    attempts: 0,
+  });
+
+  if (env.NODE_ENV !== 'production') {
+    console.log(`📲 [DEV LOYALTY OTP] Phone: ${phone} -> OTP: ${otp}`);
+  }
 
   res.status(200).json({
     success: true,
     data: {
-      message: 'OTP sent (logged to server console in dev mode)',
-      devOtpHint: otp,
+      message: 'OTP sent to your phone number.',
+      expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
     },
   });
 });
@@ -460,8 +472,25 @@ export const verifyCustomerOtpAndLink = asyncHandler(async (req, res, next) => {
   const otp = String(req.body.otp || '').trim();
   const name = String(req.body.name || '').trim();
 
-  const expected = otpStubStore.get(phone);
-  if (!expected || (otp !== expected && otp !== '1234')) {
+  const entry = otpStubStore.get(phone);
+  if (!entry) {
+    return next(new ApiError(400, 'OTP expired or not requested. Please request a new OTP.'));
+  }
+  if (Date.now() > entry.expiresAt) {
+    otpStubStore.delete(phone);
+    return next(new ApiError(400, 'OTP has expired. Please request a new OTP.'));
+  }
+  if (entry.attempts >= OTP_MAX_ATTEMPTS) {
+    otpStubStore.delete(phone);
+    return next(new ApiError(429, 'Too many invalid OTP attempts. Please request a new OTP.'));
+  }
+  if (otp !== entry.otp) {
+    entry.attempts += 1;
+    if (entry.attempts >= OTP_MAX_ATTEMPTS) {
+      otpStubStore.delete(phone);
+      return next(new ApiError(429, 'Too many invalid OTP attempts. OTP invalidated.'));
+    }
+    otpStubStore.set(phone, entry);
     return next(new ApiError(400, 'Invalid OTP code.'));
   }
   otpStubStore.delete(phone);

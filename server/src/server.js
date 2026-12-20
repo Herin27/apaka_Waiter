@@ -60,8 +60,7 @@ app.use(
 
       if (
         !cleanOrigin ||
-        allowedExact.has(cleanOrigin) ||
-        /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(cleanOrigin)
+        allowedExact.has(cleanOrigin) 
       ) {
         callback(null, true);
       } else {
@@ -101,11 +100,10 @@ app.use(notFound);
 app.use(errorHandler);
 
 process.on('uncaughtException', (err) => {
-  if (err && /handleUpgrade|ERR_SOCKET_ALREADY_BOUND|ECONNRESET/i.test(String(err.message || ''))) {
-    console.warn('⚠️ Suppressed transient socket/upgrade error:', err.message);
-    return;
-  }
   console.error('❌ Uncaught Exception:', err);
+  if (env.NODE_ENV === 'production') {
+    process.exit(1);
+  }
 });
 
 process.on('unhandledRejection', (reason) => {

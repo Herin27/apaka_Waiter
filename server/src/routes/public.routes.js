@@ -75,7 +75,7 @@ router.delete('/bill/remove-coupon', requireCustomerSession, removeCouponFromBil
 router.post('/payments/pay-at-counter', requireCustomerSession, customerPayAtCounter);
 router.post('/payments/razorpay/create-order', requireCustomerSession, createRazorpayOrder);
 router.post('/payments/razorpay/verify', requireCustomerSession, verifyRazorpayPayment);
-router.get('/sessions/:id/invoice.pdf', downloadSessionInvoicePdf);
+router.get('/sessions/:id/invoice.pdf', requireCustomerSession, downloadSessionInvoicePdf);
 router.post('/feedback', requireCustomerSession, submitCustomerFeedback);
 
 // Customer Loyalty OTP & Redeem
