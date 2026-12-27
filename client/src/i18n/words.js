@@ -137,6 +137,11 @@ Add New Item|નવી વસ્તુ ઉમેરો|नई चीज़ ज�
 Table Booking|ટેબલ બુકિંગ|टेबल बुकिंग
 Token Screen|ટોકન સ્ક્રીન|टोकन स्क्रीन
 WhatsApp Offer|WhatsApp ઑફર|WhatsApp ऑफ़र
+Parcel|પાર્સલ|पार्सल
+Parcel Order|પાર્સલ ઓર્ડર|पार्सल ऑर्डर
+Search dish|વાનગી શોધો|डिश खोजें
+Coupon code|કૂપન કોડ|कूपन कोड
+Apply|લાગુ કરો|लागू करें
 Save|સેવ કરો|सेव करें
 Send|મોકલો|भेजें
 `;

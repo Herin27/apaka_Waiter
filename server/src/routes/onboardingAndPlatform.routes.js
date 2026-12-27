@@ -1,3 +1,6 @@
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { Lead } from '../models/Lead.js';
+import { SupportTicket } from '../models/SupportTicket.js';
 import { Router } from 'express';
 import {
   listMenuTemplates,
@@ -44,6 +47,17 @@ router.post('/admin/onboarding/menu/import-template', protect, authorize('admin'
 
 // Hotel Announcements & Support Tickets (available even when suspended)
 router.get('/announcements/active', protect, listActiveAnnouncementsForHotel);
+router.get('/support/tickets', protect, authorize('admin', 'superadmin'), asyncHandler(async (req, res) => {
+  const tickets = req.user.restaurantId ? await SupportTicket.find({ restaurantId: req.user.restaurantId }).sort({ createdAt: -1 }).limit(30).lean() : [];
+  res.json({ success: true, data: { tickets: tickets.map((t) => ({ ...t, replies: t.replies.filter((x) => !x.isInternal) })) } });
+}));
+router.get('/super/leads', protectSuper, requireSuperRole('OWNER', 'SUPPORT'), asyncHandler(async (_req, res) => {
+  res.json({ success: true, data: { leads: await Lead.find().sort({ createdAt: -1 }).limit(100).lean() } });
+}));
+router.patch('/super/leads/:id', protectSuper, requireSuperRole('OWNER', 'SUPPORT'), asyncHandler(async (req, res) => {
+  await Lead.findByIdAndUpdate(req.params.id, { status: req.body.status }, { runValidators: true });
+  res.json({ success: true });
+}));
 router.post('/support/tickets', protect, createSupportTicket);
 
 export default router;

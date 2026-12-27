@@ -36,6 +36,8 @@ import AdminCouponsPage from './pages/AdminCouponsPage';
 import AdminActivityLogsPage from './pages/AdminActivityLogsPage';
 import AdminAnalyticsPage from './pages/AdminAnalyticsPage';
 import BillDesk from './components/billing/BillDesk';
+import HelpPage from './pages/HelpPage';
+import ParcelPage from './pages/ParcelPage';
 import AdminExtrasPage from './pages/AdminExtrasPage';
 import AdminReportsPage from './pages/AdminReportsPage';
 import AdminInventoryPage from './pages/AdminInventoryPage';
@@ -175,6 +177,22 @@ export default function App() {
             element={
               <ProtectedRoute screenKey="analytics" allowedRoles={['admin', 'superadmin']}>
                 <AdminAnalyticsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="help"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'superadmin']}>
+                <HelpPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="parcel"
+            element={
+              <ProtectedRoute allowedRoles={['cashier', 'waiter', 'admin', 'superadmin']}>
+                <ParcelPage />
               </ProtectedRoute>
             }
           />

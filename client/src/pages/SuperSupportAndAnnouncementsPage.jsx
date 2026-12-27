@@ -1,3 +1,4 @@
+import { AnnouncementList } from '../components/common/SuperMore';
 import { useCallback, useEffect, useState } from 'react';
 import { LifeBuoy, Megaphone, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -121,6 +122,7 @@ export default function SuperSupportAndAnnouncementsPage() {
           </Card>
         ))}
       </div>
+      <AnnouncementList />
     </div>
   );
 }

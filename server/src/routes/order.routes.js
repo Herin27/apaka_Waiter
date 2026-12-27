@@ -24,7 +24,7 @@ const router = Router();
 router.use(protect, branchScope);
 
 router.get('/', listOrders);
-router.post('/', authorize('waiter', 'admin', 'superadmin'), validate(waiterCreateOrderSchema), waiterPlaceOrder);
+router.post('/', authorize('waiter', 'cashier', 'admin', 'superadmin'), validate(waiterCreateOrderSchema), waiterPlaceOrder);
 router.patch('/:id/confirm', authorize('waiter', 'admin', 'superadmin'), validate(idParamSchema), confirmOrder);
 router.patch('/:id/reject', authorize('waiter', 'admin', 'superadmin'), validate(rejectOrderSchema), rejectOrder);
 router.patch(

@@ -19,6 +19,9 @@ export default function BillDesk() {
   const [amount, setAmount] = useState('');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState('');
+  const [why, setWhy] = useState('');
+  const [askReason, setAskReason] = useState(false);
 
   const fail = (e) => toast.error(e.response?.data?.message || 'Something went wrong');
   const load = useCallback(() => api.get('/desk').then((r) => setBills(r.data.data.bills)).catch(fail), []);
@@ -37,10 +40,34 @@ export default function BillDesk() {
     setTip(b.request?.tip || '');
     setAmount('');
     setPhone(b.request?.phone || '');
+    setCode('');
+    setWhy('');
+    setAskReason(false);
   };
 
   const numbered = async () => (await api.post(`/desk/${id}/number`)).data.data.bill;
-  const print = () => numbered().then(printBill).catch(fail);
+  const print = async (reason) => {
+    try {
+      const data = (await api.post(`/desk/${id}/number`, { print: true, reason: typeof reason === 'string' ? reason : '' })).data.data;
+      if (data.needReason) return setAskReason(true);
+      printBill(data.bill);
+      setAskReason(false);
+      setWhy('');
+    } catch (e) {
+      fail(e);
+    }
+    return undefined;
+  };
+  const coupon = async (remove) => {
+    try {
+      if (remove) await api.delete('/bill/remove-coupon', { data: { sessionId: id } });
+      else await api.post('/bill/apply-coupon', { sessionId: id, code });
+      setCode('');
+      load();
+    } catch (e) {
+      fail(e);
+    }
+  };
   const send = async () => {
     const mobile = phone.replace(/\D/g, '').slice(-10);
     if (mobile.length !== 10) return toast.error('Enter the 10 digit mobile number');
@@ -109,8 +136,25 @@ export default function BillDesk() {
             <div className="flex justify-between text-xl font-black text-white"><span>To pay</span><span>{rs(bill.due)}</span></div>
           </div>
 
+          <div className="flex gap-2">
+            {bill.coupon ? (
+              <Button size="sm" variant="danger" onClick={() => coupon(true)}>Remove coupon {bill.coupon}</Button>
+            ) : (
+              <>
+                <input className={box} placeholder="Coupon code" value={code} onChange={(e) => setCode(e.target.value)} />
+                <Button size="sm" onClick={() => coupon(false)}>Apply</Button>
+              </>
+            )}
+          </div>
+
           <h3 className="font-bold text-white">2. Give the bill</h3>
           <Button variant="primary" onClick={print}><Icon icon={faPrint} /> Print Bill</Button>
+          {askReason && (
+            <div className="flex gap-2">
+              <input className={box} placeholder="Why print again?" value={why} onChange={(e) => setWhy(e.target.value)} />
+              <Button size="sm" disabled={!why.trim()} onClick={() => print(why)}>Print copy</Button>
+            </div>
+          )}
           <div className="flex gap-2">
             <input className={box} type="tel" placeholder="Customer mobile" value={phone} onChange={(e) => setPhone(e.target.value)} />
             <Button size="sm" onClick={send}><Icon icon={faPaperPlane} /> WhatsApp</Button>

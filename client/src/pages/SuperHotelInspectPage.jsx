@@ -1,3 +1,4 @@
+import { CancelHotel } from '../components/common/SuperMore';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -1167,6 +1168,7 @@ export default function SuperHotelInspectPage() {
           </div>
         </form>
       </Modal>
+      <CancelHotel />
     </div>
   );
 }

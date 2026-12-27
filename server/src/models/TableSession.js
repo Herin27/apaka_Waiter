@@ -71,6 +71,7 @@ const tableSessionSchema = new mongoose.Schema(
     loyaltyDiscountAmount: { type: Number, default: 0, min: 0 },
     tipAmount: { type: Number, default: 0, min: 0 },
     invoiceNo: { type: String, default: '' },
+    printCount: { type: Number, default: 0 },
     startedAt: { type: Date, default: Date.now },
     closedAt: { type: Date, default: null },
   },

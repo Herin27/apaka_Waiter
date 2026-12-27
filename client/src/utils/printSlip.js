@@ -44,7 +44,7 @@ export function printKot(order, station = 'ALL') {
 
 export function printBill(b) {
   const items = b.items.map((i) => row(`${esc(i.name)}<br>${i.qty} × ${rs(i.price)}`, rs(i.qty * i.price))).join('');
-  print(`<div class="c"><h1>${esc(b.hotel.name)}</h1>${esc(b.hotel.address)}${b.hotel.gstin ? `<br>GSTIN: ${esc(b.hotel.gstin)}` : ''}</div><hr>
+  print(`<div class="c"><h1>${esc(b.hotel.name)}</h1>${b.duplicate ? '<b>DUPLICATE COPY</b><br>' : ''}${esc(b.hotel.address)}${b.hotel.gstin ? `<br>GSTIN: ${esc(b.hotel.gstin)}` : ''}</div><hr>
     <table>${row(`Bill: ${esc(b.invoiceNo)}`, `Table ${esc(b.table)}`)}${row(now(), '')}</table><hr>
     <table>${items}</table><hr><table>
     ${row('Subtotal', rs(b.subtotal))}${row('CGST', rs(b.cgst))}${row('SGST', rs(b.sgst))}

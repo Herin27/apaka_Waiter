@@ -151,6 +151,13 @@ export const startTableSession = asyncHandler(async (req, res, next) => {
       $or: [{ tableId: table._id }, { mergedTableIds: table._id }],
     });
 
+    // Free a table that was marked busy only because someone scanned it
+    if (table.status === "SEATED" && (!session || (!session.cart.length && !(await Order.exists({ sessionId: session._id }))))) {
+      table.status = "EMPTY";
+      await table.save();
+      emitToBranch(branch._id, "table:updated", { table });
+    }
+
     if (!session) {
       const guestId = `gst_${nanoid(10)}`;
       const guestNickname = nickname || "Guest 1";
@@ -163,11 +170,6 @@ export const startTableSession = asyncHandler(async (req, res, next) => {
         cart: [],
       });
 
-      if (table.status === "EMPTY") {
-        table.status = "SEATED";
-        await table.save();
-        emitToBranch(branch._id, "table:updated", { table });
-      }
 
       const sessionToken = signSessionToken({
         sessionId: session._id,
@@ -196,11 +198,6 @@ export const startTableSession = asyncHandler(async (req, res, next) => {
     session.guests.push({ id: guestId, nickname: guestNickname });
     await session.save();
 
-    if (table.status === "EMPTY") {
-      table.status = "SEATED";
-      await table.save();
-      emitToBranch(branch._id, "table:updated", { table });
-    }
 
     const sessionToken = signSessionToken({
       sessionId: session._id,
@@ -450,7 +447,7 @@ export const updateSessionCartItem = asyncHandler(async (req, res, next) => {
 
   const table = await Table.findById(session.tableId);
   if (table) {
-    const nextTableStatus = session.cart.length > 0 ? "ORDERING" : "SEATED";
+    const nextTableStatus = session.cart.length > 0 ? "ORDERING" : (await Order.exists({ sessionId: session._id })) ? "SEATED" : "EMPTY";
     if (table.status !== nextTableStatus) {
       table.status = nextTableStatus;
       await table.save();
@@ -492,7 +489,7 @@ export const removeSessionCartItem = asyncHandler(async (req, res, next) => {
 
   const table = await Table.findById(session.tableId);
   if (table) {
-    const nextTableStatus = session.cart.length > 0 ? "ORDERING" : "SEATED";
+    const nextTableStatus = session.cart.length > 0 ? "ORDERING" : (await Order.exists({ sessionId: session._id })) ? "SEATED" : "EMPTY";
     if (table.status !== nextTableStatus) {
       table.status = nextTableStatus;
       await table.save();

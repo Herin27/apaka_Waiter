@@ -3,6 +3,8 @@ import { TableSession, Order, Payment, Restaurant, Table } from '../models/index
 import { Counter } from '../models/Counter.js';
 import { protect, authorize, branchScope } from '../middleware/auth.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { randomUUID } from 'crypto';
+import { logActivity } from '../services/activityLog.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { emitToBranch, emitToSession } from '../sockets/index.js';
 
@@ -31,6 +33,8 @@ const billFor = async (session) => {
   return {
     sessionId: session._id,
     invoiceNo: session.invoiceNo,
+    coupon: session.appliedCoupon?.code || '',
+    isParcel: session.tableId?.section === 'Parcel',
     table: session.tableId?.name || '-',
     hotel: { name: hotel?.name || '', address: hotel?.address || hotel?.settings?.address || '', gstin: hotel?.gstin || hotel?.settings?.gstin || '', footer: hotel?.settings?.receiptFooter || 'Thank you!' },
     items: orders.flatMap((o) => o.items.filter((i) => !['CANCELLED', 'REJECTED'].includes(i.status)).map((i) => ({ name: i.variant?.name ? `${i.name} (${i.variant.name})` : i.name, qty: i.qty, price: i.price }))),
@@ -41,13 +45,13 @@ const billFor = async (session) => {
 };
 
 const findSession = async (req) => {
-  const session = await TableSession.findOne({ _id: req.params.id, ...req.scopeFilter, status: 'OPEN' }).populate('tableId', 'name');
+  const session = await TableSession.findOne({ _id: req.params.id, ...req.scopeFilter, status: 'OPEN' }).populate('tableId', 'name section');
   if (!session) throw new ApiError(404, 'This table is already closed.');
   return session;
 };
 
 router.get('/', asyncHandler(async (req, res) => {
-  const sessions = await TableSession.find({ ...req.scopeFilter, status: 'OPEN' }).populate('tableId', 'name');
+  const sessions = await TableSession.find({ ...req.scopeFilter, status: 'OPEN' }).populate('tableId', 'name section');
   const bills = (await Promise.all(sessions.map(billFor))).filter((b) => b.items.length);
   res.json({ success: true, data: { bills } });
 }));
@@ -63,7 +67,17 @@ router.post('/:id/number', asyncHandler(async (req, res) => {
     session.invoiceNo = `${fy}-${c.seq}`;
     await session.save();
   }
-  res.json({ success: true, data: { bill: await billFor(session) } });
+  let duplicate = false;
+  if (req.body?.print) {
+    duplicate = session.printCount > 0;
+    const reason = String(req.body.reason || '').trim();
+    if (duplicate && req.user.role === 'waiter') throw new ApiError(403, 'Ask the cashier to print this bill again.');
+    if (duplicate && !reason) return res.json({ success: true, data: { needReason: true } });
+    session.printCount += 1;
+    await session.save();
+    if (duplicate) await logActivity({ branchId: session.branchId, userId: req.user._id, actorRole: req.user.role, action: `Bill ${session.invoiceNo} reprinted: ${reason}`, entityType: 'Bill', entityId: session._id });
+  }
+  res.json({ success: true, data: { bill: { ...(await billFor(session)), duplicate } } });
 }));
 
 // Sends by itself only when the hotel has a WhatsApp Business API account
@@ -94,6 +108,18 @@ router.post('/:id/whatsapp', asyncHandler(async (req, res) => {
   res.json({ success: true, data: { sent: true } });
 }));
 
+// Gives a free parcel counter, making a new one when all are busy
+router.post('/parcel', asyncHandler(async (req, res) => {
+  const branchId = req.scopeFilter.branchId || req.user.branchId;
+  const restaurantId = req.user.restaurantId;
+  if (!branchId || !restaurantId) throw new ApiError(400, 'Log in as staff of a branch.');
+  const parcels = await Table.find({ branchId, section: 'Parcel' });
+  const busy = new Set((await TableSession.find({ branchId, status: 'OPEN' })).map((s) => String(s.tableId)));
+  const table = parcels.find((t) => !busy.has(String(t._id)))
+    || (await Table.create({ restaurantId, branchId, section: 'Parcel', name: `Parcel ${parcels.length + 1}`, seats: 1, qrToken: randomUUID() }));
+  res.json({ success: true, data: { table } });
+}));
+
 router.post('/:id/pay', asyncHandler(async (req, res) => {
   const session = await findSession(req);
   const bill = await billFor(session);
@@ -109,8 +135,10 @@ router.post('/:id/pay', asyncHandler(async (req, res) => {
   });
   session.tipAmount = r2((session.tipAmount || 0) + tip);
   const full = amount >= bill.due - 0.01;
-  if (full) {
+  if (full && !bill.isParcel) {
     await Order.updateMany({ sessionId: session._id, status: { $nin: ['CANCELLED', 'REJECTED'] } }, { $set: { status: 'PAID' } });
+  }
+  if (full) {
     session.status = 'CLOSED';
     session.closedAt = new Date();
   }

@@ -1,3 +1,4 @@
+import { LeadList } from '../components/common/SuperMore';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, AlertTriangle, LifeBuoy, Activity, Plus, Mail, BellRing } from 'lucide-react';
@@ -161,6 +162,7 @@ export default function SuperOverviewPage() {
           </Card>
         </div>
       )}
+      <LeadList />
     </div>
   );
 }

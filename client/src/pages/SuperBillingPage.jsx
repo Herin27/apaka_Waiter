@@ -1,3 +1,4 @@
+import { NewPlan } from '../components/common/SuperMore';
 import { useCallback, useEffect, useState } from 'react';
 import { CreditCard, Play, FileDown, CheckCircle, Plus, Sliders, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -427,6 +428,7 @@ export default function SuperBillingPage() {
           </div>
         </form>
       </Modal>
+      <NewPlan />
     </div>
   );
 }

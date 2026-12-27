@@ -1,3 +1,4 @@
+import { TeamList } from '../components/common/SuperMore';
 import { useState } from 'react';
 import { UserPlus, Settings } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -94,6 +95,7 @@ export default function SuperSettingsPage() {
           </form>
         </Card>
       )}
+      {isOwner && <TeamList />}
     </div>
   );
 }

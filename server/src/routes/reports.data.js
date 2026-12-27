@@ -19,7 +19,21 @@ const group = (list, key, init, add) => {
 // Each context loads data for the chosen branch and dates
 export const makeContext = (scope, range) => {
   const find = (Model, field = 'createdAt') => Model.find({ ...scope, [field]: range }).sort({ [field]: 1 });
-  const allOrders = () => find(Order).populate('tableId', 'name section').lean();
+  // Coupon and loyalty discounts are saved on the table bill, so share them across its orders
+  const allOrders = async () => {
+    const list = await find(Order).populate('tableId', 'name section').lean();
+    const sessions = await TableSession.find({ ...scope, _id: { $in: list.map((o) => o.sessionId) } }).lean();
+    for (const s of sessions) {
+      const mine = list.filter((o) => String(o.sessionId) === String(s._id) && !dead(o.status));
+      const subtotal = sum(mine, (o) => o.subtotal);
+      const discount = Math.min(subtotal, Math.max((s.appliedCoupon?.discountAmount || 0) + (s.loyaltyDiscountAmount || 0), sum(mine, (o) => o.discount)));
+      for (const o of mine) {
+        o.discount = subtotal ? (discount * o.subtotal) / subtotal : 0;
+        o.total = o.subtotal + o.tax + (o.serviceCharge || 0) - o.discount;
+      }
+    }
+    return list;
+  };
   const orders = async () => (await allOrders()).filter((o) => !dead(o.status));
   const items = async () => (await orders()).flatMap((o) => o.items.filter((i) => !dead(i.status)).map((i) => ({ ...i, order: o })));
   const payments = (status = 'COMPLETED', field = 'paidAt') =>
@@ -28,8 +42,8 @@ export const makeContext = (scope, range) => {
 };
 
 const sales = (list, key, label) =>
-  group(list, key, (_, k) => ({ [label]: k, Orders: 0, Subtotal: 0, Tax: 0, Total: 0 }), (row, o) => {
-    row.Orders += 1; row.Subtotal += o.subtotal; row.Tax += o.tax; row.Total += o.total;
+  group(list, key, (_, k) => ({ [label]: k, Orders: 0, Subtotal: 0, Discount: 0, Tax: 0, Total: 0 }), (row, o) => {
+    row.Orders += 1; row.Subtotal += o.subtotal; row.Discount += o.discount || 0; row.Tax += o.tax; row.Total += o.total;
   });
 const itemRows = (list, key, label) =>
   group(list, key, (_, k) => ({ [label]: k, Qty: 0, Amount: 0 }), (row, i) => {
@@ -38,7 +52,7 @@ const itemRows = (list, key, label) =>
 
 export const REPORTS = {
   'day-summary': ['Sales', 'Day-wise summary', async (c) => sales(await c.orders(), (o) => day(o.createdAt), 'Date')],
-  orders: ['Sales', 'Order-wise sales', async (c) => (await c.orders()).map((o) => ({ Time: time(o.createdAt), Order: o.orderNo, Table: o.tableId?.name, Status: o.status, Subtotal: o.subtotal, Tax: o.tax, Total: o.total }))],
+  orders: ['Sales', 'Order-wise sales', async (c) => (await c.orders()).map((o) => ({ Time: time(o.createdAt), Order: o.orderNo, Table: o.tableId?.name, Status: o.status, Subtotal: o.subtotal, Discount: r2(o.discount), Tax: o.tax, Total: o.total }))],
   items: ['Sales', 'Item-wise sales', async (c) => itemRows(await c.items(), (i) => i.name, 'Item')],
   categories: ['Sales', 'Category-wise sales', async (c) => {
     const menu = await MenuItem.find(c.scope).populate('categoryId', 'name').lean();

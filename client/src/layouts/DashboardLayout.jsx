@@ -95,6 +95,27 @@ const NAV_ITEMS = [
     roles: ['waiter'],
   },
   {
+    key: 'cashier',
+    label: 'Parcel',
+    to: '/dashboard/parcel',
+    icon: Receipt,
+    roles: ['cashier', 'admin', 'superadmin'],
+  },
+  {
+    key: 'waiter',
+    label: 'Parcel',
+    to: '/dashboard/parcel',
+    icon: Receipt,
+    roles: ['waiter'],
+  },
+  {
+    key: 'settings',
+    label: 'Help',
+    to: '/dashboard/help',
+    icon: Award,
+    roles: ['admin'],
+  },
+  {
     key: 'floor',
     label: 'Floor Editor',
     to: '/dashboard/admin/floor',

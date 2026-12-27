@@ -38,7 +38,7 @@ const EASY = {
 const MAIN = ['day-summary', 'items', 'payment-modes', 'stock'];
 const box = 'rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-sm text-white';
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-const ADD = ['Orders', 'Qty', 'Subtotal', 'Tax', 'Total', 'Amount', 'Tip', 'Tips', 'Payments', 'Taxable value', 'CGST', 'SGST', 'Total tax', 'Value', 'Coupon discount', 'Loyalty discount', 'Paid', 'Due', 'Value ₹', 'Own table tip ₹', 'Equal share ₹'];
+const ADD = ['Discount', 'Orders', 'Qty', 'Subtotal', 'Tax', 'Total', 'Amount', 'Tip', 'Tips', 'Payments', 'Taxable value', 'CGST', 'SGST', 'Total tax', 'Value', 'Coupon discount', 'Loyalty discount', 'Paid', 'Due', 'Value ₹', 'Own table tip ₹', 'Equal share ₹'];
 const ago = (n) => new Date(Date.now() - n * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 const PRESETS = [
   ['Today', () => [today(), today()]],
@@ -46,7 +46,7 @@ const PRESETS = [
   ['Last 7 days', () => [ago(6), today()]],
   ['This month', () => [`${today().slice(0, 8)}01`, today()]],
 ];
-const MONEY = ['Subtotal', 'Tax', 'Total', 'Amount', 'Tip', 'Tips', 'Taxable value', 'CGST', 'SGST', 'Total tax', 'Value', 'Paid', 'Due', 'Price', 'Margin', 'Food cost', 'Spent'];
+const MONEY = ['Discount', 'Subtotal', 'Tax', 'Total', 'Amount', 'Tip', 'Tips', 'Taxable value', 'CGST', 'SGST', 'Total tax', 'Value', 'Paid', 'Due', 'Price', 'Margin', 'Food cost', 'Spent'];
 const show = (c, v) => (MONEY.includes(c) && typeof v === 'number' ? `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : v);
 const cell = (v) => {
   let s = String(v ?? '');
