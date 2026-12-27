@@ -81,6 +81,13 @@ const NAV_ITEMS = [
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'tables',
+    label: 'Extras',
+    to: '/dashboard/admin/extras',
+    icon: Award,
+    roles: ['admin', 'superadmin'],
+  },
+  {
     key: 'floor',
     label: 'Floor Editor',
     to: '/dashboard/admin/floor',

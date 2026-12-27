@@ -21,12 +21,14 @@ import billingRoutes from './billing.routes.js';
 import dataInspectionRoutes from './dataInspection.routes.js';
 import onboardingAndPlatformRoutes from './onboardingAndPlatform.routes.js';
 
+import extrasRoutes from './extras.routes.js';
 import stockRoutes from './stock.routes.js';
 import shiftRoutes from './shift.routes.js';
 
 const router = Router();
 router.use('/shifts', shiftRoutes);
 router.use('/stock', stockRoutes);
+router.use('/extras', extrasRoutes);
 
 router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);

@@ -30,3 +30,4 @@ export { SupportTicket } from './SupportTicket.js';
 export { MenuTemplate } from './MenuTemplate.js';
 export { Shift } from './Shift.js';
 export { Supplier, Purchase } from './Purchase.js';
+export { Booking } from './Booking.js';
