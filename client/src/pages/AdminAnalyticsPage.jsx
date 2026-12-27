@@ -37,7 +37,7 @@ export default function AdminAnalyticsPage() {
     const d = new Date(Date.now() - 30 * 86400000);
     return d.toISOString().slice(0, 10);
   });
-  const [toDate, setToDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [toDate, setToDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
   const [data, setData] = useState(null);
   const [forecast, setForecast] = useState(null);
 
@@ -168,7 +168,7 @@ export default function AdminAnalyticsPage() {
             {formatCurrency(summary.totalRevenue)}
           </p>
           <p className="mt-1 text-[11px] text-zinc-400">
-            Avg Order: {formatCurrency(summary.avgOrderValue)}
+            Collected: {formatCurrency(summary.collectedRevenue)} · Avg Order: {formatCurrency(summary.avgOrderValue)}
           </p>
         </Card>
 

@@ -10,6 +10,7 @@ import {
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { generateOrderNo } from '../utils/generateOrderNo.js';
+import { deductInventoryForOrder, restoreInventory } from '../services/inventory.service.js';
 import { logActivity } from '../services/activityLog.service.js';
 import {
   assertValidOrderTransition,
@@ -234,6 +235,7 @@ export const waiterPlaceOrder = asyncHandler(async (req, res, next) => {
     details: { orderNo: order.orderNo, table: table.name, total: order.total },
   });
 
+  await deductInventoryForOrder(populatedOrder, req.user.name);
   res.status(201).json({
     success: true,
     data: { order: populatedOrder },
@@ -264,6 +266,7 @@ export const confirmOrder = asyncHandler(async (req, res, next) => {
   });
 
   await order.save();
+  await deductInventoryForOrder(order, req.user.name);
   await syncTableAfterOrderChange(order);
 
   const populated = await Order.findById(order._id).populate('tableId', 'name section');
@@ -387,6 +390,7 @@ export const cancelOrder = asyncHandler(async (req, res, next) => {
   const prevStatus = order.status;
   order.status = 'CANCELLED';
   order.cancelReason = req.body.reason;
+  const uncooked = order.items.filter((i) => i.stockDeducted && i.status === 'CONFIRMED').map((i) => i.toObject());
   order.items.forEach((item) => {
     item.status = 'CANCELLED';
   });
@@ -399,6 +403,7 @@ export const cancelOrder = asyncHandler(async (req, res, next) => {
   });
 
   await order.save();
+  await restoreInventory(order._id, uncooked, req.user.name);
 
   const populated = await Order.findById(order._id).populate('tableId', 'name section');
   emitToBranch(order.branchId, 'order:updated', { order: populated });

@@ -39,10 +39,10 @@ const computeCustomerTier = (totalSpent) => {
 export const getAnalyticsDashboard = asyncHandler(async (req, res) => {
   const branchId = new mongoose.Types.ObjectId(String(getBranchId(req)));
   const fromDate = req.query.from
-    ? new Date(`${req.query.from}T00:00:00.000Z`)
+    ? new Date(`${req.query.from}T00:00:00.000+05:30`)
     : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const toDate = req.query.to
-    ? new Date(`${req.query.to}T23:59:59.999Z`)
+    ? new Date(`${req.query.to}T23:59:59.999+05:30`)
     : new Date();
 
   const matchOrders = {
@@ -56,7 +56,7 @@ export const getAnalyticsDashboard = asyncHandler(async (req, res) => {
     { $match: matchOrders },
     {
       $group: {
-        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'Asia/Kolkata' } },
         revenue: { $sum: '$total' },
         orders: { $sum: 1 },
         avgOrderValue: { $avg: '$total' },
@@ -148,8 +148,8 @@ export const getAnalyticsDashboard = asyncHandler(async (req, res) => {
     {
       $group: {
         _id: {
-          weekday: { $dayOfWeek: '$createdAt' }, // 1=Sun..7=Sat
-          hour: { $hour: '$createdAt' },
+          weekday: { $dayOfWeek: { date: '$createdAt', timezone: 'Asia/Kolkata' } }, // 1=Sun..7=Sat
+          hour: { $hour: { date: '$createdAt', timezone: 'Asia/Kolkata' } },
         },
         count: { $sum: 1 },
       },
@@ -303,6 +303,7 @@ export const getAnalyticsDashboard = asyncHandler(async (req, res) => {
     data: {
       summary: {
         totalRevenue,
+        collectedRevenue: round2(paymentModes.reduce((s, p) => s + p.amount, 0)),
         totalOrders,
         avgOrderValue,
         avgTurnoverMin,

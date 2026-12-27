@@ -267,7 +267,7 @@ export const getDemandForecast = asyncHandler(async (req, res) => {
     {
       $group: {
         _id: {
-          weekday: { $dayOfWeek: '$createdAt' },
+          weekday: { $dayOfWeek: { date: '$createdAt', timezone: 'Asia/Kolkata' } },
           itemName: '$items.name',
         },
         qty: { $sum: '$items.qty' },

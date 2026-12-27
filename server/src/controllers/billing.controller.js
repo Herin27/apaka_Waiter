@@ -519,7 +519,9 @@ export const downloadSessionInvoicePdf = asyncHandler(
 
       doc.moveDown(0.5);
       doc.font("Helvetica").text(`Subtotal: ₹${subtotal}`);
-      doc.text(`Tax: ₹${taxTotal}`);
+      const cgst = Math.round(Number(taxTotal) * 50) / 100;
+      doc.text(`CGST: ₹${cgst.toFixed(2)}`);
+      doc.text(`SGST: ₹${(Number(taxTotal) - cgst).toFixed(2)}`);
       if (discount > 0) doc.text(`Discount: -₹${discount}`);
       doc.font("Helvetica-Bold").text(`Grand Total: ₹${finalTotal}`);
       if (paidAmount > 0) doc.font("Helvetica").text(`Paid: ₹${paidAmount}`);
@@ -1439,7 +1441,8 @@ export const getThermalHtmlBill = asyncHandler(async (req, res, next) => {
   <div class="line"></div>
   <table>
     <tr><td>Subtotal</td><td style="text-align:right">₹${subtotal}</td></tr>
-    <tr><td>Tax</td><td style="text-align:right">₹${tax}</td></tr>
+    <tr><td>CGST</td><td style="text-align:right">₹${(Math.round(Number(tax) * 50) / 100).toFixed(2)}</td></tr>
+    <tr><td>SGST</td><td style="text-align:right">₹${(Number(tax) - Math.round(Number(tax) * 50) / 100).toFixed(2)}</td></tr>
     ${serviceCharge > 0 ? `<tr><td>Service Charge</td><td style="text-align:right">₹${serviceCharge}</td></tr>` : ""}
     ${discount > 0 ? `<tr><td>Discount</td><td style="text-align:right">-₹${discount}</td></tr>` : ""}
     ${tip > 0 ? `<tr><td>Tip</td><td style="text-align:right">₹${tip}</td></tr>` : ""}
@@ -1825,9 +1828,9 @@ export const refundOrVoidPayment = asyncHandler(async (req, res, next) => {
 
 export const getZReport = asyncHandler(async (req, res) => {
   const branchId = req.query?.branchId || req.user?.branchId;
-  const dateStr = req.query?.date || new Date().toISOString().slice(0, 10);
-  const dayStart = new Date(`${dateStr}T00:00:00.000Z`);
-  const dayEnd = new Date(`${dateStr}T23:59:59.999Z`);
+  const dateStr = req.query?.date || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const dayStart = new Date(`${dateStr}T00:00:00.000+05:30`);
+  const dayEnd = new Date(`${dateStr}T23:59:59.999+05:30`);
 
   const filter = {
     createdAt: { $gte: dayStart, $lte: dayEnd },

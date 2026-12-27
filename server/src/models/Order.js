@@ -40,6 +40,7 @@ const orderItemSchema = new mongoose.Schema(
       default: 'PLACED',
     },
     addedByGuest: { type: String, default: 'Guest' },
+    stockDeducted: { type: Boolean, default: false },
   },
   { _id: true }
 );

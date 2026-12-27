@@ -32,7 +32,7 @@ export default function AdminDashboardPage() {
 
   const loadDashboardData = useCallback(async () => {
     try {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
       const [tablesRes, zRes, activeOrdersRes, pastOrdersRes, summaryRes] = await Promise.all([
         api.get("/tables"),
         api.get(`/reports/z-report?date=${today}`),

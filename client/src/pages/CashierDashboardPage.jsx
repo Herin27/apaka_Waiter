@@ -1,3 +1,4 @@
+import CashShift from '../components/cashier/CashShift';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Receipt,
@@ -55,7 +56,7 @@ export default function CashierDashboardPage() {
   const [refundReason, setRefundReason] = useState('');
   const [refunding, setRefunding] = useState(false);
 
-  const [zDate, setZDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [zDate, setZDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }));
   const [zReport, setZReport] = useState(null);
   const [billRequestedSessionIds, setBillRequestedSessionIds] = useState([]);
 
@@ -323,6 +324,7 @@ export default function CashierDashboardPage() {
 
   return (
     <div className="space-y-5">
+      <CashShift />
       <Card glow className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15 text-accent border border-accent/35">
