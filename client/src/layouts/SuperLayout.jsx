@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useSuperAuthStore } from '../store/useSuperAuthStore';
+import SetupLinkBox from '../components/common/SetupLinkBox';
 import { Badge } from '../components/ui';
 
 const NAV_ITEMS = [
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { label: 'Audit Logs', to: '/dashboard/super/audit-logs', icon: ScrollText },
   { label: 'Team', to: '/dashboard/super/team', icon: Users },
   { label: 'Settings', to: '/dashboard/super/settings', icon: Settings },
+  { label: 'Company', to: '/dashboard/super/company', icon: Building2 },
 ];
 
 export default function SuperLayout() {
@@ -93,6 +95,7 @@ export default function SuperLayout() {
       {/* Main Content */}
       <main className="flex-1 p-5 sm:p-7 overflow-x-hidden">
         <Outlet />
+        <SetupLinkBox />
       </main>
     </div>
   );

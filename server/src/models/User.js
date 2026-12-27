@@ -38,6 +38,8 @@ const userSchema = new mongoose.Schema(
     twoFactorTempSecret: { type: String, default: '', select: false },
     twoFactorBackupCodes: { type: [String], default: [], select: false },
     isActive: { type: Boolean, default: true },
+    passwordSetupHash: { type: String, select: false },
+    passwordSetupExpires: { type: Date, select: false },
     assignedTables: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Table' }],
   },
   { timestamps: true }

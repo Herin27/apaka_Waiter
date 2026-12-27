@@ -36,6 +36,8 @@ import AdminCouponsPage from './pages/AdminCouponsPage';
 import AdminActivityLogsPage from './pages/AdminActivityLogsPage';
 import AdminAnalyticsPage from './pages/AdminAnalyticsPage';
 import BillDesk from './components/billing/BillDesk';
+import SetPasswordPage from './pages/SetPasswordPage';
+import SuperCompanyPage from './pages/SuperCompanyPage';
 import HelpPage from './pages/HelpPage';
 import ParcelPage from './pages/ParcelPage';
 import AdminExtrasPage from './pages/AdminExtrasPage';
@@ -71,6 +73,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/suspended" element={<SuspendedPage />} />
         <Route path="/super/login" element={<SuperLoginPage />} />
+        <Route path="/set-password" element={<SetPasswordPage />} />
 
         <Route element={<CustomerLayout />}>
           <Route path="/t/:branchSlug/:token" element={<CustomerMenuPage />} />
@@ -109,6 +112,7 @@ export default function App() {
             }
           />
           <Route path="settings" element={<SuperSettingsPage />} />
+          <Route path="company" element={<SuperCompanyPage />} />
         </Route>
 
         <Route

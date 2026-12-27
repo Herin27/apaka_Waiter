@@ -38,6 +38,11 @@ export const protectSuper = asyncHandler(async (req, _res, next) => {
     return next(new ApiError(403, 'Super admin account is deactivated.'));
   }
 
+  const needsSetup = !user.twoFactorEnabled && (decoded.setupRequired || env.REQUIRE_SUPERADMIN_2FA);
+  if (needsSetup && !/\/super\/auth\/(2fa\/(enable|verify)|me|logout)(\?|$)/.test(req.originalUrl)) {
+    return next(new ApiError(403, 'Turn on 2FA first: open Settings and scan the QR code.'));
+  }
+
   req.user = user;
   req.superAuth = decoded;
   return withoutTenantScope(() => next());

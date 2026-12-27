@@ -13,7 +13,7 @@ const envSchema = z.object({
   SUPER_JWT_EXPIRES_IN: z.string().default('2h'),
   SUPERADMIN_EMAIL: z.string().optional().default(''),
   SUPERADMIN_PASSWORD: z.string().optional().default(''),
-  REQUIRE_SUPERADMIN_2FA: z.string().optional().default('false'),
+  REQUIRE_SUPERADMIN_2FA: z.string().optional().default(process.env.NODE_ENV === 'test' ? 'false' : 'true'),
   CLIENT_URL: z.string().url().default('http://localhost:5173'),
   RAZORPAY_KEY_ID: z.string().optional().default(''),
   RAZORPAY_KEY_SECRET: z.string().optional().default(''),

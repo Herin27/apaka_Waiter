@@ -225,7 +225,7 @@ export default function SuperCreateHotelPage() {
               Username / Email: <strong className="text-white">{createdSummary.admin?.email}</strong>
             </p>
             <p className="text-zinc-300">
-              Password: <code className="text-accent font-mono font-bold">{createdSummary.admin?.password}</code>
+              Password: the owner sets it with the link
             </p>
             <p className="text-zinc-400">
               Allowed Screens: {(createdSummary.admin?.allowedScreens || []).join(', ')}
@@ -418,13 +418,7 @@ export default function SuperCreateHotelPage() {
               value={form.ownerEmail}
               onChange={(e) => setForm((p) => ({ ...p, ownerEmail: e.target.value }))}
             />
-            <Input
-              label="Admin Password (or auto-generate)"
-              type="text"
-              placeholder="RoyalSpice@2026!"
-              value={form.ownerPassword}
-              onChange={(e) => setForm((p) => ({ ...p, ownerPassword: e.target.value }))}
-            />
+            <p className="text-xs text-zinc-400 self-end">The owner sets the password with a one-time link.</p>
             <Input
               label="Owner Phone"
               placeholder="+91 98765 43210"

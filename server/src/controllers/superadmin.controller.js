@@ -1,3 +1,4 @@
+import { sendSetupLink, unusableHash } from '../services/setupLink.service.js';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { nanoid } from 'nanoid';
@@ -413,11 +414,7 @@ export const createRestaurantWithAdmin = asyncHandler(async (req, res, next) => 
       isActive: true,
     });
 
-    const finalAdminPassword =
-      ownerPassword && String(ownerPassword).trim().length >= 6
-        ? String(ownerPassword).trim()
-        : `Aw@${crypto.randomBytes(4).toString('hex')}!`;
-    const passwordHash = await bcrypt.hash(finalAdminPassword, 10);
+    const passwordHash = await unusableHash();
 
     const adminUser = await User.create({
       restaurantId: restaurant._id,
@@ -574,7 +571,7 @@ export const createRestaurantWithAdmin = asyncHandler(async (req, res, next) => 
     await sendPlatformEmail({
       to: normalizedEmail,
       subject: `Welcome to Aapka Waiter — ${restaurant.name}`,
-      text: `Your hotel "${restaurant.name}" is live on Aapka Waiter. Admin Login: ${normalizedEmail} | Password: ${finalAdminPassword}`,
+      text: `Your hotel "${restaurant.name}" is live on Aapka Waiter. Admin Login: ${normalizedEmail}. A separate link lets you set your password.`,
     });
 
     await logSuperAction(
@@ -587,18 +584,18 @@ export const createRestaurantWithAdmin = asyncHandler(async (req, res, next) => 
     );
 
     emitStatusChange(restaurant);
+    const setupLink = await sendSetupLink(adminUser);
 
     res.status(201).json({
       success: true,
       data: {
+        setupLink,
         restaurant,
         branch,
         admin: {
           id: adminUser._id,
           name: adminUser.name,
           email: adminUser.email,
-          password: finalAdminPassword,
-          temporaryPassword: finalAdminPassword,
           allowedScreens: adminUser.allowedScreens,
         },
         staffCredentials: createdStaffCredentials,
@@ -1327,8 +1324,7 @@ export const resetRestaurantAdminPassword = asyncHandler(async (req, res, next) 
     );
     if (!adminUser) return next(new ApiError(404, 'No admin user found for this restaurant.'));
 
-    const newTempPass = `Reset@${crypto.randomBytes(4).toString('hex')}!`;
-    adminUser.passwordHash = await bcrypt.hash(newTempPass, 10);
+    adminUser.passwordHash = await unusableHash();
     await adminUser.save();
 
     await logSuperAction(
@@ -1344,7 +1340,7 @@ export const resetRestaurantAdminPassword = asyncHandler(async (req, res, next) 
       success: true,
       data: {
         adminEmail: adminUser.email,
-        temporaryPassword: newTempPass,
+        setupLink: await sendSetupLink(adminUser),
       },
     });
   });
@@ -1364,6 +1360,9 @@ export const resendRestaurantWelcome = asyncHandler(async (req, res, next) => {
       text: `Your hotel "${restaurant.name}" (${restaurant.slug}) is configured on Aapka Waiter.`,
     });
 
+    const admin = await User.findOne({ restaurantId: restaurant._id, role: 'admin' });
+    const setupLink = admin ? await sendSetupLink(admin) : null;
+
     await logSuperAction(
       req,
       'RESTAURANT_RESEND_WELCOME',
@@ -1372,7 +1371,7 @@ export const resendRestaurantWelcome = asyncHandler(async (req, res, next) => {
       { to: targetEmail },
       'Resent welcome email'
     );
-    res.status(200).json({ success: true, data: { message: `Welcome email sent to ${targetEmail}` } });
+    res.status(200).json({ success: true, data: { message: `Welcome email sent to ${targetEmail}`, setupLink } });
   });
 });
 

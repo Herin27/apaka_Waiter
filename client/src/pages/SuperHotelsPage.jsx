@@ -336,7 +336,7 @@ export default function SuperHotelsPage() {
         const res = await superApi.post(`/super/restaurants/${hId}/reset-admin-password`, {
           reason: reasonInput,
         });
-        toast.success(`New temp password: ${res.data.data.temporaryPassword}`, { duration: 10000 });
+        toast.success('Password link created');
       } else if (actionModal.type === 'delete') {
         await superApi.delete(`/super/restaurants/${hId}`, {
           data: { reason: reasonInput, confirmSlug: confirmSlugInput },
@@ -560,10 +560,7 @@ export default function SuperHotelsPage() {
               <p className="text-zinc-300">
                 Admin Username / Email: <strong className="text-white">{createdResult.admin?.email}</strong>
               </p>
-              <p className="text-zinc-300">
-                Admin Password:{' '}
-                <code className="text-accent font-mono font-bold">{createdResult.admin?.password}</code>
-              </p>
+              <p className="text-zinc-300">Send the password link to the owner.</p>
               {(createdResult.staffCredentials || []).map((sc) => (
                 <p key={sc.email} className="text-zinc-300 pt-1 border-t border-border-subtle">
                   {sc.role.toUpperCase()} ({sc.name}): <strong>{sc.email}</strong> /{' '}

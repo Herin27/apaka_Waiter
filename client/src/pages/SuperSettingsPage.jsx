@@ -13,7 +13,6 @@ export default function SuperSettingsPage() {
   const [teamForm, setTeamForm] = useState({
     name: '',
     email: '',
-    password: '',
     superRole: 'SUPPORT',
   });
   const [creating, setCreating] = useState(false);
@@ -24,7 +23,7 @@ export default function SuperSettingsPage() {
     try {
       await superApi.post('/super/team', teamForm);
       toast.success(`Added ${teamForm.superRole} team member (${teamForm.email})`);
-      setTeamForm({ name: '', email: '', password: '', superRole: 'SUPPORT' });
+      setTeamForm({ name: '', email: '', superRole: 'SUPPORT' });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to add team member');
     } finally {
@@ -66,14 +65,6 @@ export default function SuperSettingsPage() {
               required
               value={teamForm.email}
               onChange={(e) => setTeamForm((p) => ({ ...p, email: e.target.value }))}
-            />
-            <Input
-              label="Password (min 10 chars) *"
-              type="password"
-              minLength={10}
-              required
-              value={teamForm.password}
-              onChange={(e) => setTeamForm((p) => ({ ...p, password: e.target.value }))}
             />
             <div className="space-y-1">
               <label className="block text-xs font-bold text-zinc-300">Super Role</label>

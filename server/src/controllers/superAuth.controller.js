@@ -1,3 +1,4 @@
+import { sendSetupLink, unusableHash } from '../services/setupLink.service.js';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -297,14 +298,14 @@ export const verifyAndActivateSuper2FA = asyncHandler(async (req, res, next) => 
 
 // POST /api/v1/super/team -> OWNER only: create another superadmin team member (OWNER | FINANCE | SUPPORT)
 export const createSuperTeamMember = asyncHandler(async (req, res, next) => {
-  const { name, email, password, superRole = 'SUPPORT' } = req.body;
+  const { name, email, superRole = 'SUPPORT' } = req.body;
 
   if (!['OWNER', 'FINANCE', 'SUPPORT'].includes(superRole)) {
     return next(new ApiError(400, 'superRole must be OWNER, FINANCE, or SUPPORT.'));
   }
 
-  if (!name || !email || !password || String(password).length < 10) {
-    return next(new ApiError(400, 'Name, valid email, and password (min 10 chars) are required.'));
+  if (!name || !email) {
+    return next(new ApiError(400, 'Name and valid email are required.'));
   }
 
   const normalizedEmail = String(email).trim().toLowerCase();
@@ -313,7 +314,7 @@ export const createSuperTeamMember = asyncHandler(async (req, res, next) => {
     return next(new ApiError(409, 'A user with this email already exists.'));
   }
 
-  const passwordHash = await bcrypt.hash(password, 12);
+  const passwordHash = await unusableHash();
   const member = await withoutTenantScope(async () =>
     User.create({
       restaurantId: null,
@@ -335,10 +336,11 @@ export const createSuperTeamMember = asyncHandler(async (req, res, next) => {
     { id: member._id, email: member.email, superRole: member.superRole },
     `Created superadmin team member with role ${superRole}`
   );
+  const setupLink = await sendSetupLink(member);
 
   res.status(201).json({
     success: true,
-    data: {
+    data: { setupLink,
       member: {
         id: member._id,
         name: member.name,
