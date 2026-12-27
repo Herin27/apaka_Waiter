@@ -269,16 +269,12 @@ export const customerPayAtCounter = asyncHandler(async (req, res, next) => {
   const discount =
     Number(session.appliedCoupon?.discountAmount || 0) +
     Number(session.loyaltyDiscountAmount || 0);
-  const tipAmount = Number(req.body?.tipAmount ?? session.tipAmount ?? 0);
+  // The tip is only a request until staff take the money
+  const tipAmount = Math.min(10000, Math.max(0, Number(req.body?.tipAmount) || 0));
   const amount = Math.max(
     0,
     Math.round((ordersTotal - discount + tipAmount) * 100) / 100,
   );
-
-  if (tipAmount > 0) {
-    session.tipAmount = tipAmount;
-    await session.save();
-  }
 
   await Payment.deleteMany({ sessionId: session._id, status: "PENDING" });
   const payment = await Payment.create({
@@ -289,6 +285,7 @@ export const customerPayAtCounter = asyncHandler(async (req, res, next) => {
     orderIds: orders.map((o) => o._id),
     amount,
     tipAmount,
+    billPhone: /^\d{10}$/.test(req.body?.phone) ? req.body.phone : "",
     method: ["CASH", "UPI", "CARD"].includes(req.body?.method) ? req.body.method : "COUNTER",
     status: "PENDING",
     notes: "Customer requested counter / cashier payment",

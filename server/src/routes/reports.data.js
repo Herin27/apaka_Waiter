@@ -73,6 +73,38 @@ export const REPORTS = {
     return a && b ? [{ Time: time(o.createdAt), Order: o.orderNo, Items: o.items.map((i) => i.name).join(', '), Minutes: r2((b.at - a.at) / 60000) }] : [];
   })],
 
+  tips: ['Staff', 'Waiter tips', async (c) => {
+    const paid = (await c.payments()).filter((p) => p.tipAmount > 0);
+    const served = await Order.find({ ...c.scope, sessionId: { $in: paid.map((p) => p.sessionId) } }).lean();
+    const waitersOf = (orders, status) => [...new Set(orders.flatMap((o) => o.events.filter((e) => (!status || e.to === status) && e.by?.endsWith('(waiter)')).map((e) => e.by.replace(' (waiter)', ''))))];
+    const all = await c.allOrders();
+    const rows = new Map();
+    const row = (name) => {
+      if (!rows.has(name)) rows.set(name, { Waiter: name, 'Tables with tip': 0, 'Own table tip ₹': 0, 'Equal share ₹': 0 });
+      return rows.get(name);
+    };
+    const perDay = new Map();
+    for (const p of paid) {
+      const mine = served.filter((o) => String(o.sessionId) === String(p.sessionId));
+      // Who served the food; if nobody marked it, who confirmed the order
+      let names = waitersOf(mine, 'SERVED');
+      if (!names.length) names = waitersOf(mine, 'CONFIRMED');
+      if (!names.length) names = ['Not assigned'];
+      for (const n of names) {
+        row(n)['Tables with tip'] += 1;
+        row(n)['Own table tip ₹'] += p.tipAmount / names.length;
+      }
+      perDay.set(day(p.paidAt), (perDay.get(day(p.paidAt)) || 0) + p.tipAmount);
+    }
+    // Pool: each day's tips split equally between the waiters who worked that day
+    for (const [date, total] of perDay) {
+      let team = waitersOf(all.filter((o) => day(o.createdAt) === date));
+      if (!team.length) team = ['Not assigned'];
+      for (const n of team) row(n)['Equal share ₹'] += total / team.length;
+    }
+    return [...rows.values()].map((r) => ({ ...r, 'Own table tip ₹': r2(r['Own table tip ₹']), 'Equal share ₹': r2(r['Equal share ₹']) }));
+  }],
+
   stock: ['Stock', 'Current stock and value', async (c) => (await Ingredient.find(c.scope).lean()).map((i) => ({ Ingredient: i.name, Stock: i.currentStock, Unit: i.unit, 'Cost per unit': i.costPerUnit, Value: r2(i.currentStock * i.costPerUnit), Status: i.currentStock <= i.lowStockThreshold ? 'LOW' : 'OK' }))],
   movements: ['Stock', 'Consumption, restock and wastage', async (c, range) => (await Ingredient.find(c.scope).lean()).flatMap((i) => i.movements.filter((m) => m.at >= range.$gte && m.at <= range.$lte).map((m) => ({ Time: time(m.at), Ingredient: i.name, Type: m.type, Change: r2(m.delta), Unit: i.unit, Balance: m.balanceAfter, Reason: m.reason, By: m.by })))],
   'food-cost': ['Stock', 'Recipe cost and margin', async (c) => {

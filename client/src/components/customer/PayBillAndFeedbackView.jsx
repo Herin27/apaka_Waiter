@@ -1,3 +1,4 @@
+import BillRequestModal from './BillRequestModal';
 import { useCallback, useEffect, useState } from 'react';
 import {
   Receipt,
@@ -100,6 +101,7 @@ export default function PayBillAndFeedbackView({
 }) {
   const [loading, setLoading] = useState(true);
   const [bill, setBill] = useState(null);
+  const [askBill, setAskBill] = useState(false);
   const [couponCode, setCouponCode] = useState('');
   const [applyingCoupon, setApplyingCoupon] = useState(false);
 
@@ -252,22 +254,6 @@ export default function PayBillAndFeedbackView({
       rzpInstance.open();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not initialize payment');
-      setPaying(false);
-    }
-  };
-
-  const handlePayAtCounter = async (method) => {
-    setPaying(true);
-    try {
-      const res = await api.post('/public/payments/pay-at-counter', {
-        tipAmount: bill?.tip || 0,
-        method,
-      });
-      setBill(normalizeBillResponse(res.data?.data, table, orders, restaurant) || bill);
-      toast.success('Cashier notified! Your waiter will bring the bill.');
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to notify counter');
-    } finally {
       setPaying(false);
     }
   };
@@ -602,12 +588,11 @@ export default function PayBillAndFeedbackView({
           <span className="font-extrabold">{formatCurrency(payableNow, currency)}</span>
         </Button>
 
-        <p className="text-sm font-bold text-center">Ask for the bill. How will you pay?</p>
-        <div className="grid grid-cols-3 gap-2">
-          {['CASH', 'UPI', 'CARD'].map((m) => (
-            <Button key={m} variant="secondary" disabled={paying} onClick={() => handlePayAtCounter(m)}>{m}</Button>
-          ))}
-        </div>
+        <Button variant="secondary" className="w-full" onClick={() => setAskBill(true)}>
+          <Banknote className="h-4 w-4 text-emerald-400" />
+          Request Bill (Cash / UPI / Card)
+        </Button>
+        <BillRequestModal open={askBill} onClose={() => setAskBill(false)} />
       </div>
     </div>
   );

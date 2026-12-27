@@ -29,6 +29,7 @@ import ItemDetailDrawer from '../components/customer/ItemDetailDrawer';
 import FilterDrawer from '../components/customer/FilterDrawer';
 import CartDrawer from '../components/customer/CartDrawer';
 import OrderTrackerView from '../components/customer/OrderTrackerView';
+import BillRequestModal from '../components/customer/BillRequestModal';
 import CallWaiterSheet from '../components/customer/CallWaiterSheet';
 
 const DEFAULT_FILTERS = {
@@ -421,7 +422,18 @@ export default function CustomerMenuPage() {
     }
   };
 
+  const [askBill, setAskBill] = useState(false);
+
+
   const handleTriggerWaiterCall = async (type) => {
+
+    if (type === 'BILL') {
+
+      setAskBill(true);
+
+      return;
+
+    }
     unlockAudio();
     try {
       await api.post('/public/calls', { type });
@@ -707,6 +719,7 @@ export default function CustomerMenuPage() {
         />
       )}
 
+      <BillRequestModal open={askBill} onClose={() => setAskBill(false)} />
       {activeView !== 'splash' && (
         <CallWaiterSheet
           cooldowns={callCooldowns}

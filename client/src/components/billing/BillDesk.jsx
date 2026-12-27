@@ -36,7 +36,7 @@ export default function BillDesk() {
     setMethod(['CASH', 'UPI', 'CARD'].includes(b.request?.method) ? b.request.method : '');
     setTip(b.request?.tip || '');
     setAmount('');
-    setPhone('');
+    setPhone(b.request?.phone || '');
   };
 
   const numbered = async () => (await api.post(`/desk/${id}/number`)).data.data.bill;

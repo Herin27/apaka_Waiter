@@ -10,6 +10,7 @@ const EASY = {
   'day-summary': [faIndianRupeeSign, 'Daily Sales', 'How much did I sell each day?'],
   items: [faUtensils, 'Top Dishes', 'Which dishes sell the most?'],
   'payment-modes': [faWallet, 'Cash / UPI / Card', 'How did customers pay?'],
+  tips: [faIndianRupeeSign, 'Waiter Tips', 'How much tip to give each waiter'],
   stock: [faBoxesStacked, 'Stock Left', 'What is in my kitchen now?'],
   orders: [faClipboardList, 'All Orders', 'Every order one by one'],
   categories: [faClipboardList, 'By Category', 'Starters, drinks, main course'],
@@ -37,7 +38,7 @@ const EASY = {
 const MAIN = ['day-summary', 'items', 'payment-modes', 'stock'];
 const box = 'rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-sm text-white';
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-const ADD = ['Orders', 'Qty', 'Subtotal', 'Tax', 'Total', 'Amount', 'Tip', 'Tips', 'Payments', 'Taxable value', 'CGST', 'SGST', 'Total tax', 'Value', 'Coupon discount', 'Loyalty discount', 'Paid', 'Due', 'Value ₹'];
+const ADD = ['Orders', 'Qty', 'Subtotal', 'Tax', 'Total', 'Amount', 'Tip', 'Tips', 'Payments', 'Taxable value', 'CGST', 'SGST', 'Total tax', 'Value', 'Coupon discount', 'Loyalty discount', 'Paid', 'Due', 'Value ₹', 'Own table tip ₹', 'Equal share ₹'];
 const ago = (n) => new Date(Date.now() - n * 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 const PRESETS = [
   ['Today', () => [today(), today()]],

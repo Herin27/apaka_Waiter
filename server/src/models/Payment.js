@@ -29,6 +29,7 @@ const paymentSchema = new mongoose.Schema(
     orderIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Order' }],
     amount: { type: Number, required: true, min: 0 },
     tipAmount: { type: Number, default: 0, min: 0 },
+    billPhone: { type: String, default: '' },
     method: {
       type: String,
       enum: ['CASH', 'UPI', 'CARD', 'ONLINE', 'RAZORPAY', 'COUNTER', 'SPLIT'],

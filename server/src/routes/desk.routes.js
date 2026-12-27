@@ -36,7 +36,7 @@ const billFor = async (session) => {
     items: orders.flatMap((o) => o.items.filter((i) => !['CANCELLED', 'REJECTED'].includes(i.status)).map((i) => ({ name: i.variant?.name ? `${i.name} (${i.variant.name})` : i.name, qty: i.qty, price: i.price }))),
     subtotal, cgst, sgst: r2(tax - cgst), serviceCharge, discount, total, paid,
     due: Math.max(0, r2(total - paid)),
-    request: request ? { method: request.method, tip: request.tipAmount || 0 } : null,
+    request: request ? { method: request.method, tip: request.tipAmount || 0, phone: request.billPhone || '' } : null,
   };
 };
 
