@@ -110,7 +110,7 @@ router.get('/super/health', protectSuper, requireSuperRole('OWNER', 'FINANCE', '
     const dueDate = x.status === 'TRIAL' ? x.trialEndsAt : x.currentPeriodEnd || x.trialEndsAt;
     const o = byOrder.get(String(x._id));
     return {
-      id: x._id, name: x.name, status: x.status, plan: x.planCode, phone: x.ownerContact?.phone || '', dueDate,
+      id: x._id, name: x.name, status: x.status, plan: x.planCode, phone: x.ownerContact?.phone || '', owner: x.ownerContact?.name || '', email: x.ownerContact?.email || '', city: x.city || '', dueDate,
       daysLeft: dueDate ? Math.ceil((new Date(dueDate) - Date.now()) / 86400000) : null,
       lastOrder: o?.lastOrder || null, ordersToday: o?.today || 0, openTickets: byTicket.get(String(x._id)) || 0,
     };

@@ -40,6 +40,7 @@ import SetPasswordPage from './pages/SetPasswordPage';
 import SuperTemplatesPage from './pages/SuperTemplatesPage';
 import SuperDomainsPage from './pages/SuperDomainsPage';
 import SuperEarningsPage from './pages/SuperEarningsPage';
+import SuperHotelsPage from './pages/SuperHotelsPage';
 import SuperHealthPage from './pages/SuperHealthPage';
 import SuperCompanyPage from './pages/SuperCompanyPage';
 import HelpPage from './pages/HelpPage';
@@ -93,6 +94,7 @@ export default function App() {
         >
           <Route index element={<SuperOverviewPage />} />
           <Route path="hotels" element={<SuperAdminPage />} />
+          <Route path="hotels/tools" element={<SuperHotelsPage />} />
           <Route path="hotels/new" element={<SuperCreateHotelPage />} />
           <Route path="hotels/:id/inspect" element={<SuperHotelInspectPage />} />
           <Route path="plans" element={<SuperBillingPage />} />

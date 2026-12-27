@@ -1,3 +1,4 @@
+import HotelSummary from '../components/common/HotelSummary';
 import { CancelHotel } from '../components/common/SuperMore';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -28,6 +29,8 @@ const resolveImg = (url) => {
   return `${BACKEND_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
 };
 
+const TAB_LABELS = { overview: 'Profile & access', menu: 'Menu', staff: 'Staff', tables: 'Tables', analytics: 'Sales', errors: 'Problems' };
+
 const TABS = [
   'overview',
   'menu',
@@ -46,6 +49,10 @@ const SWEET_LABELS = ['Not Sweet (0)', 'Light Sweet (1)', 'Medium Sweet (2)', 'R
 export default function SuperHotelInspectPage() {
   const { id } = useParams();
   const [activeTab, setActiveTab] = useState('overview');
+  const [planCodes, setPlanCodes] = useState([]);
+  useEffect(() => {
+    superApi.get('/super/plans').then((r) => setPlanCodes((r.data.data.plans || []).map((p) => p.code))).catch(() => {});
+  }, []);
   const [hotelDetail, setHotelDetail] = useState(null);
   const [overview, setOverview] = useState(null);
   const [rows, setRows] = useState([]);
@@ -536,19 +543,21 @@ export default function SuperHotelInspectPage() {
         </div>
       </Card>
 
-      <div className="flex flex-wrap gap-1.5">
+      <HotelSummary id={id} detail={hotelDetail} reload={loadHotelFullDetail} />
+
+      <div className="sticky top-0 z-20 flex gap-1.5 overflow-x-auto bg-zinc-950 py-2">
         {TABS.map((t) => (
           <button
             key={t}
             type="button"
             onClick={() => setActiveTab(t)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold capitalize cursor-pointer ${
+            className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold capitalize cursor-pointer ${
               activeTab === t
                 ? 'bg-accent text-white'
                 : 'bg-surface-2 text-zinc-400 hover:text-white'
             }`}
           >
-            {t}
+            {TAB_LABELS[t] || t}
           </button>
         ))}
       </div>
@@ -586,9 +595,7 @@ export default function SuperHotelInspectPage() {
                     onChange={(e) => setProfileForm((p) => ({ ...p, planCode: e.target.value }))}
                     className="w-full h-10 rounded-xl bg-surface-2 border border-border-subtle px-3 font-bold text-white"
                   >
-                    <option value="STARTER">STARTER</option>
-                    <option value="GROWTH">GROWTH</option>
-                    <option value="PRO">PRO</option>
+                    {[...new Set([profileForm.planCode, ...planCodes])].filter(Boolean).map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
                 <Input
