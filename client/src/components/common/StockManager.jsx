@@ -2,6 +2,16 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { Button } from '../ui';
+import { FontAwesomeIcon as Icon } from '@fortawesome/react-fontawesome';
+import { faCartShopping, faClipboardCheck, faTruck, faUtensils } from '@fortawesome/free-solid-svg-icons';
+import RecipeEditor from './RecipeEditor';
+
+const TABS = [
+  ['Purchase', faCartShopping, 'Buy Stock', 'Choose supplier, enter what came, press Save. Stock goes up.'],
+  ['Stock count', faClipboardCheck, 'Count Stock', 'Weigh what is really there, type it, press Save.'],
+  ['Suppliers & dues', faTruck, 'Suppliers', 'Add your supplier first. Pay pending bills here.'],
+  ['Recipe', faUtensils, 'Dish Recipe', 'Tell how much one plate uses. Stock then goes down by itself.'],
+];
 
 const box = 'rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-sm text-white';
 const blank = { ingredientId: '', qty: '', unit: 'kg', amount: '' };
@@ -40,17 +50,23 @@ export default function StockManager({ ingredients, onChange }) {
 
   return (
     <div className="mt-6 space-y-3 rounded-xl border border-zinc-700 p-4">
-      <div className="flex flex-wrap gap-2">
-        {['Purchase', 'Suppliers & dues', 'Stock count'].map((t) => (
-          <Button key={t} size="sm" variant={tab === t ? 'primary' : undefined} onClick={() => setTab(t)}>{t}</Button>
+      <h2 className="font-bold text-white">What do you want to do?</h2>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {TABS.map(([key, icon, title]) => (
+          <button key={key} type="button" onClick={() => setTab(key)} className={`rounded-2xl border p-4 text-center ${tab === key ? 'border-accent bg-accent/15' : 'border-zinc-700'}`}>
+            <Icon icon={icon} className="h-7 w-7 text-accent" />
+            <p className="mt-2 text-sm font-bold text-white">{title}</p>
+          </button>
         ))}
       </div>
+      <p className="rounded-lg bg-zinc-800 p-3 text-sm text-zinc-200">{TABS.find((t) => t[0] === tab)[3]}</p>
+      {tab === 'Recipe' && <RecipeEditor ingredients={ingredients} />}
 
       {tab === 'Purchase' && (
         <>
           <div className="flex flex-wrap gap-2">
             <select className={box} value={bill.supplierId} onChange={(e) => setBill({ ...bill, supplierId: e.target.value })}>
-              <option value="">Supplier (add one in the next tab)</option>
+              <option value="">Choose supplier</option>
               {data.suppliers.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
             </select>
             {input(bill.billNo, (v) => setBill({ ...bill, billNo: v }), 'Bill number')}

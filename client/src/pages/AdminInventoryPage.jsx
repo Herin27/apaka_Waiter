@@ -3,7 +3,6 @@ import { Package, Plus, AlertTriangle, Trash2, Sliders } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
 import StockManager from '../components/common/StockManager';
-import RecipeEditor from '../components/common/RecipeEditor';
 import { Button, Badge, Input, Select, Modal, DataTable } from '../components/ui';
 
 export default function AdminInventoryPage() {
@@ -156,22 +155,21 @@ export default function AdminInventoryPage() {
             <Package className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-lg font-extrabold text-white">Inventory &amp; Stock Control</h1>
+            <h1 className="text-lg font-extrabold text-white">My Kitchen Stock</h1>
             <p className="text-xs text-zinc-400">
-              Auto-deducted on order confirmation • Low-stock alerts • Wastage tracking
+              Start here: add your items, then buy stock, then set dish recipes
             </p>
           </div>
         </div>
 
         <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" />
-          Add Ingredient
+          Add New Item
         </Button>
       </div>
 
       <DataTable columns={columns} data={ingredients} loading={loading} />
       <StockManager ingredients={ingredients} onChange={fetchInventory} />
-      <RecipeEditor ingredients={ingredients} />
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Add Raw Ingredient">
         <form onSubmit={handleCreateIngredient} className="space-y-4">

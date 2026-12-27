@@ -1,8 +1,40 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { FontAwesomeIcon as Icon } from '@fortawesome/react-fontawesome';
+import { faArrowLeft, faBan, faBoxesStacked, faCashRegister, faClipboardList, faClock, faFileExcel, faFileInvoiceDollar, faFireBurner, faIndianRupeeSign, faPercent, faPrint, faRotateLeft, faScaleBalanced, faStar, faTable, faTruck, faUsers, faUtensils, faWallet } from '@fortawesome/free-solid-svg-icons';
 import api from '../api/axios';
 import { Button } from '../components/ui';
 
+// id: [icon, simple name, what it tells the owner]
+const EASY = {
+  'day-summary': [faIndianRupeeSign, 'Daily Sales', 'How much did I sell each day?'],
+  items: [faUtensils, 'Top Dishes', 'Which dishes sell the most?'],
+  'payment-modes': [faWallet, 'Cash / UPI / Card', 'How did customers pay?'],
+  stock: [faBoxesStacked, 'Stock Left', 'What is in my kitchen now?'],
+  orders: [faClipboardList, 'All Orders', 'Every order one by one'],
+  categories: [faClipboardList, 'By Category', 'Starters, drinks, main course'],
+  variants: [faUtensils, 'Sizes & Extras', 'Which sizes and add-ons sell?'],
+  hours: [faClock, 'Busy Hours', 'When is the rush?'],
+  tables: [faTable, 'Table Sales', 'Which tables earn more?'],
+  payments: [faCashRegister, 'Every Payment', 'Each payment with time'],
+  cashiers: [faUsers, 'Cashier Collection', 'Who collected how much?'],
+  gst: [faFileInvoiceDollar, 'GST', 'Tax on orders'],
+  discounts: [faPercent, 'Discounts', 'How much discount was given?'],
+  refunds: [faRotateLeft, 'Refunds', 'Money given back'],
+  drawer: [faCashRegister, 'Cash Box', 'Is the cash short or extra?'],
+  cancelled: [faBan, 'Cancelled Orders', 'What was cancelled, and why?'],
+  voided: [faBan, 'Removed Dishes', 'Dishes removed from orders'],
+  actions: [faUsers, 'Staff Activity', 'Who did what?'],
+  waiters: [faUsers, 'Waiter Orders', 'Who confirmed how many?'],
+  kitchen: [faFireBurner, 'Cooking Time', 'How long does food take?'],
+  movements: [faBoxesStacked, 'Stock History', 'Stock added and used'],
+  'food-cost': [faScaleBalanced, 'Dish Profit', 'How much do I earn per plate?'],
+  purchases: [faTruck, 'Buying & Dues', 'What did I buy and owe?'],
+  variance: [faScaleBalanced, 'Missing Stock', 'Count compared with system'],
+  customers: [faUsers, 'Best Customers', 'Who spends the most?'],
+  feedback: [faStar, 'Ratings', 'What do customers say?'],
+};
+const MAIN = ['day-summary', 'items', 'payment-modes', 'stock'];
 const box = 'rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-sm text-white';
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 const ADD = ['Orders', 'Qty', 'Subtotal', 'Tax', 'Total', 'Amount', 'Tip', 'Tips', 'Payments', 'Taxable value', 'CGST', 'SGST', 'Total tax', 'Value', 'Coupon discount', 'Loyalty discount', 'Paid', 'Due', 'Value ₹'];
@@ -24,7 +56,7 @@ const cell = (v) => {
 
 export default function AdminReportsPage() {
   const [list, setList] = useState([]);
-  const [id, setId] = useState('day-summary');
+  const [id, setId] = useState('');
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
   const [search, setSearch] = useState('');
@@ -36,6 +68,7 @@ export default function AdminReportsPage() {
     api.get('/reports/list').then((r) => setList(r.data.data.reports)).catch(() => toast.error('Could not load reports'));
   }, []);
   useEffect(() => {
+    if (!id) return undefined;
     let live = true;
     setRows([]);
     setSort({ col: '', dir: 1 });
@@ -47,7 +80,7 @@ export default function AdminReportsPage() {
     return () => { live = false; };
   }, [id, from, to]);
 
-  const name = list.find((r) => r.id === id)?.name || 'Report';
+  const name = EASY[id]?.[1] || 'Report';
   const shown = rows.filter((r) => Object.values(r).join(' ').toLowerCase().includes(search.toLowerCase()));
   if (sort.col) {
     shown.sort((a, b) => sort.dir * String(a[sort.col] ?? '').localeCompare(String(b[sort.col] ?? ''), undefined, { numeric: true }));
@@ -64,20 +97,45 @@ export default function AdminReportsPage() {
     URL.revokeObjectURL(a.href);
   };
 
+  const card = (rid) => {
+    const [icon, title, help] = EASY[rid];
+    return (
+      <button key={rid} type="button" onClick={() => { setSearch(''); setId(rid); }} className="rounded-2xl border border-zinc-700 p-4 text-left hover:border-accent">
+        <Icon icon={icon} className="h-7 w-7 text-accent" />
+        <p className="mt-2 font-bold text-white">{title}</p>
+        <p className="text-xs text-zinc-400">{help}</p>
+      </button>
+    );
+  };
+  const grid = 'grid grid-cols-2 gap-3 md:grid-cols-4';
+
+  if (!id) {
+    const groups = [...new Set(list.map((r) => r.group))];
+    return (
+      <div className="space-y-5">
+        <h1 className="text-xl font-black text-white">Reports: tap what you want to know</h1>
+        <div className={grid}>{MAIN.map(card)}</div>
+        {groups.map((g) => (
+          <details key={g} className="rounded-2xl border border-zinc-800 p-3">
+            <summary className="cursor-pointer font-bold text-zinc-200">More {g} reports</summary>
+            <div className={`${grid} mt-3`}>{list.filter((r) => r.group === g && !MAIN.includes(r.id) && EASY[r.id]).map((r) => card(r.id))}</div>
+          </details>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <style>{'@media print { body * { visibility: hidden; } #report, #report * { visibility: visible; color: #000 !important; } #report { position: absolute; left: 0; top: 0; width: 100%; overflow: visible; } }'}</style>
-      <h1 className="text-xl font-black text-white">Reports</h1>
-      {[...new Set(list.map((r) => r.group))].map((g) => (
-        <div key={g} className="flex flex-wrap items-center gap-2">
-          <span className="w-20 text-xs font-bold uppercase text-zinc-500">{g}</span>
-          {list.filter((r) => r.group === g).map((r) => (
-            <button key={r.id} type="button" onClick={() => setId(r.id)} className={`rounded-full border px-3 py-1 text-xs ${r.id === id ? 'border-accent bg-accent/15 text-accent font-bold' : 'border-zinc-700 text-zinc-300'}`}>
-              {r.name}
-            </button>
-          ))}
+      <div className="flex items-center gap-3">
+        <Button size="sm" onClick={() => setId('')}><Icon icon={faArrowLeft} /> Back</Button>
+        <Icon icon={EASY[id][0]} className="h-6 w-6 text-accent" />
+        <div>
+          <h1 className="text-xl font-black text-white">{name}</h1>
+          <p className="text-xs text-zinc-400">{EASY[id][2]}</p>
         </div>
-      ))}
+      </div>
       <div className="flex flex-wrap gap-2">
         {PRESETS.map(([label, dates]) => (
           <Button key={label} size="sm" variant={dates().join() === `${from},${to}` ? 'primary' : undefined} onClick={() => { const [f, t] = dates(); setFrom(f); setTo(t); }}>{label}</Button>
@@ -85,11 +143,11 @@ export default function AdminReportsPage() {
         <input type="date" className={box} value={from} onChange={(e) => setFrom(e.target.value)} />
         <input type="date" className={box} value={to} onChange={(e) => setTo(e.target.value)} />
         <input className={box} placeholder="Search staff, item, table..." value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Button size="sm" onClick={download} disabled={!shown.length}>Excel (CSV)</Button>
-        <Button size="sm" onClick={() => window.print()} disabled={!shown.length}>Print / PDF</Button>
+        <Button size="sm" onClick={download} disabled={!shown.length}><Icon icon={faFileExcel} /> Excel</Button>
+        <Button size="sm" onClick={() => window.print()} disabled={!shown.length}><Icon icon={faPrint} /> Print</Button>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[['Rows', shown.length], ...cols.filter((c) => ADD.includes(c)).slice(-3).map((c) => [c, show(c, total(c))])].map(([label, value]) => (
+        {[['Entries', shown.length], ...cols.filter((c) => ADD.includes(c)).slice(-3).map((c) => [c, show(c, total(c))])].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-zinc-700 p-3">
             <p className="text-xs text-zinc-400">{label}</p>
             <p className="text-xl font-black text-white">{value}</p>
