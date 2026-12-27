@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { tenantScopePlugin } from './plugins/tenantScope.plugin.js';
 
-const ref = (name) => ({ type: mongoose.Schema.Types.ObjectId, ref: name, required: true, index: true });
+const ref = (name) => ({ type: mongoose.Schema.Types.ObjectId, ref: name, required: true });
 const shiftSchema = new mongoose.Schema(
   {
     restaurantId: ref('Restaurant'),

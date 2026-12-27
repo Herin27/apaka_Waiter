@@ -35,6 +35,7 @@ import AdminSettingsPage from './pages/AdminSettingsPage';
 import AdminCouponsPage from './pages/AdminCouponsPage';
 import AdminActivityLogsPage from './pages/AdminActivityLogsPage';
 import AdminAnalyticsPage from './pages/AdminAnalyticsPage';
+import AdminReportsPage from './pages/AdminReportsPage';
 import AdminInventoryPage from './pages/AdminInventoryPage';
 import AdminFeedbackPage from './pages/AdminFeedbackPage';
 import AdminCustomersPage from './pages/AdminCustomersPage';
@@ -172,6 +173,14 @@ export default function App() {
             element={
               <ProtectedRoute screenKey="analytics" allowedRoles={['admin', 'superadmin']}>
                 <AdminAnalyticsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="admin/reports"
+            element={
+              <ProtectedRoute screenKey="analytics" allowedRoles={['admin', 'superadmin']}>
+                <AdminReportsPage />
               </ProtectedRoute>
             }
           />
