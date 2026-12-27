@@ -88,6 +88,13 @@ const NAV_ITEMS = [
     roles: ['admin', 'superadmin'],
   },
   {
+    key: 'waiter',
+    label: 'Bills',
+    to: '/dashboard/bills',
+    icon: CreditCard,
+    roles: ['waiter'],
+  },
+  {
     key: 'floor',
     label: 'Floor Editor',
     to: '/dashboard/admin/floor',

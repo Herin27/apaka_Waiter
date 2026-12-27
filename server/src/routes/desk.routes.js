@@ -1,0 +1,100 @@
+import { Router } from 'express';
+import { TableSession, Order, Payment, Restaurant, Table } from '../models/index.js';
+import { Counter } from '../models/Counter.js';
+import { protect, authorize, branchScope } from '../middleware/auth.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { ApiError } from '../utils/ApiError.js';
+import { emitToBranch, emitToSession } from '../sockets/index.js';
+
+const router = Router();
+router.use(protect, branchScope, authorize('waiter', 'cashier', 'admin', 'superadmin'));
+
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const sum = (list, fn) => r2(list.reduce((s, x) => s + (Number(fn(x)) || 0), 0));
+
+const billFor = async (session) => {
+  const [orders, payments, hotel] = await Promise.all([
+    Order.find({ sessionId: session._id, status: { $nin: ['CANCELLED', 'REJECTED'] } }).lean(),
+    Payment.find({ sessionId: session._id }).lean(),
+    Restaurant.findById(session.restaurantId).lean(),
+  ]);
+  const done = payments.filter((p) => p.status === 'COMPLETED');
+  const request = payments.filter((p) => p.status === 'PENDING').at(-1);
+  const subtotal = sum(orders, (o) => o.subtotal);
+  const tax = sum(orders, (o) => o.tax);
+  const serviceCharge = sum(orders, (o) => o.serviceCharge);
+  const discount = Math.max(r2((session.appliedCoupon?.discountAmount || 0) + (session.loyaltyDiscountAmount || 0)), sum(orders, (o) => o.discount));
+  const total = Math.max(0, r2(subtotal + tax + serviceCharge - discount));
+  // Tips are kept apart from the bill, so they never change the balance
+  const paid = sum(done, (p) => p.amount - (p.tipAmount || 0));
+  const cgst = r2(tax / 2);
+  return {
+    sessionId: session._id,
+    invoiceNo: session.invoiceNo,
+    table: session.tableId?.name || '-',
+    hotel: { name: hotel?.name || '', address: hotel?.address || hotel?.settings?.address || '', gstin: hotel?.gstin || hotel?.settings?.gstin || '', footer: hotel?.settings?.receiptFooter || 'Thank you!' },
+    items: orders.flatMap((o) => o.items.filter((i) => !['CANCELLED', 'REJECTED'].includes(i.status)).map((i) => ({ name: i.variant?.name ? `${i.name} (${i.variant.name})` : i.name, qty: i.qty, price: i.price }))),
+    subtotal, cgst, sgst: r2(tax - cgst), serviceCharge, discount, total, paid,
+    due: Math.max(0, r2(total - paid)),
+    request: request ? { method: request.method, tip: request.tipAmount || 0 } : null,
+  };
+};
+
+const findSession = async (req) => {
+  const session = await TableSession.findOne({ _id: req.params.id, ...req.scopeFilter, status: 'OPEN' }).populate('tableId', 'name');
+  if (!session) throw new ApiError(404, 'This table is already closed.');
+  return session;
+};
+
+router.get('/', asyncHandler(async (req, res) => {
+  const sessions = await TableSession.find({ ...req.scopeFilter, status: 'OPEN' }).populate('tableId', 'name');
+  const bills = (await Promise.all(sessions.map(billFor))).filter((b) => b.items.length);
+  res.json({ success: true, data: { bills } });
+}));
+
+// Gives the bill a running number the first time it is printed or sent
+router.post('/:id/number', asyncHandler(async (req, res) => {
+  const session = await findSession(req);
+  if (!session.invoiceNo) {
+    const now = new Date(Date.now() + 5.5 * 3600000);
+    const year = now.getUTCMonth() >= 3 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+    const fy = `${String(year).slice(2)}${String(year + 1).slice(2)}`;
+    const c = await Counter.findOneAndUpdate({ key: `bill:${session.branchId}:${fy}` }, { $inc: { seq: 1 } }, { new: true, upsert: true, setDefaultsOnInsert: true });
+    session.invoiceNo = `${fy}-${c.seq}`;
+    await session.save();
+  }
+  res.json({ success: true, data: { bill: await billFor(session) } });
+}));
+
+router.post('/:id/pay', asyncHandler(async (req, res) => {
+  const session = await findSession(req);
+  const bill = await billFor(session);
+  const { method } = req.body;
+  const amount = r2(req.body.amount);
+  const tip = r2(req.body.tip);
+  if (!['CASH', 'UPI', 'CARD'].includes(method)) throw new ApiError(400, 'Choose Cash, UPI or Card.');
+  if (!(amount > 0) || amount > bill.due + 0.01 || tip < 0) throw new ApiError(400, `Amount must be between 1 and ${bill.due}.`);
+  await Payment.deleteMany({ sessionId: session._id, status: 'PENDING' });
+  await Payment.create({
+    restaurantId: session.restaurantId, branchId: session.branchId, sessionId: session._id, tableId: session.tableId?._id,
+    amount: r2(amount + tip), tipAmount: tip, method, status: 'COMPLETED', collectedBy: req.user._id, paidAt: new Date(),
+  });
+  session.tipAmount = r2((session.tipAmount || 0) + tip);
+  const full = amount >= bill.due - 0.01;
+  if (full) {
+    await Order.updateMany({ sessionId: session._id, status: { $nin: ['CANCELLED', 'REJECTED'] } }, { $set: { status: 'PAID' } });
+    session.status = 'CLOSED';
+    session.closedAt = new Date();
+  }
+  await session.save();
+  if (full) {
+    const table = await Table.findByIdAndUpdate(session.tableId?._id, { status: 'EMPTY', currentSessionId: null }, { new: true });
+    if (table) emitToBranch(session.branchId, 'table:updated', { table });
+    emitToSession(session._id, 'session:closed', { sessionId: session._id });
+    emitToBranch(session.branchId, 'bill:paid', { sessionId: session._id });
+  }
+  emitToBranch(session.branchId, 'payment:completed', { sessionId: session._id });
+  res.json({ success: true, data: { full } });
+}));
+
+export default router;

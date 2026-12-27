@@ -256,15 +256,15 @@ export default function PayBillAndFeedbackView({
     }
   };
 
-  const handlePayAtCounter = async () => {
+  const handlePayAtCounter = async (method) => {
     setPaying(true);
     try {
       const res = await api.post('/public/payments/pay-at-counter', {
         tipAmount: bill?.tip || 0,
-        method: 'COUNTER',
+        method,
       });
       setBill(normalizeBillResponse(res.data?.data, table, orders, restaurant) || bill);
-      toast.success('Cashier notified! You can pay Cash or UPI at the counter.');
+      toast.success('Cashier notified! Your waiter will bring the bill.');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to notify counter');
     } finally {
@@ -602,16 +602,12 @@ export default function PayBillAndFeedbackView({
           <span className="font-extrabold">{formatCurrency(payableNow, currency)}</span>
         </Button>
 
-        <Button
-          variant="secondary"
-          size="lg"
-          disabled={paying}
-          onClick={handlePayAtCounter}
-          className="w-full"
-        >
-          <Banknote className="h-4 w-4 text-emerald-400" />
-          Pay Cash / UPI at Counter
-        </Button>
+        <p className="text-sm font-bold text-center">Ask for the bill. How will you pay?</p>
+        <div className="grid grid-cols-3 gap-2">
+          {['CASH', 'UPI', 'CARD'].map((m) => (
+            <Button key={m} variant="secondary" disabled={paying} onClick={() => handlePayAtCounter(m)}>{m}</Button>
+          ))}
+        </div>
       </div>
     </div>
   );

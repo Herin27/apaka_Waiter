@@ -280,6 +280,7 @@ export const customerPayAtCounter = asyncHandler(async (req, res, next) => {
     await session.save();
   }
 
+  await Payment.deleteMany({ sessionId: session._id, status: "PENDING" });
   const payment = await Payment.create({
     restaurantId: session.restaurantId,
     branchId: session.branchId,
@@ -288,7 +289,7 @@ export const customerPayAtCounter = asyncHandler(async (req, res, next) => {
     orderIds: orders.map((o) => o._id),
     amount,
     tipAmount,
-    method: "CASH",
+    method: ["CASH", "UPI", "CARD"].includes(req.body?.method) ? req.body.method : "COUNTER",
     status: "PENDING",
     notes: "Customer requested counter / cashier payment",
   });

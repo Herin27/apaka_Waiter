@@ -27,7 +27,7 @@ import { useWakeLock } from '../hooks/useWakeLock';
 import { Button, Card, Badge, EmptyState, Skeleton } from '../components/ui';
 import { playNewOrder, playAlert, unlockAudio } from '../utils/sound';
 import { cn } from '../utils/cn';
-import KotPrintSheet from '../components/kitchen/KotPrintSheet';
+import { printKot } from '../utils/printSlip';
 
 export const KDS_TIMER_THRESHOLDS = {
   WARNING_MINUTES: 10,
@@ -99,8 +99,6 @@ export default function KitchenDashboardPage() {
   const [rushOrderIds, setRushOrderIds] = useState({});
   const [undoBanner, setUndoBanner] = useState(null);
   const undoTimerRef = useRef(null);
-
-  const [printOrder, setPrintOrder] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const prevConnectedRef = useRef(socketConnected);
@@ -319,10 +317,7 @@ export default function KitchenDashboardPage() {
   };
 
   const handlePrintKot = (order) => {
-    setPrintOrder(order);
-    setTimeout(() => {
-      window.print();
-    }, 100);
+    if (!printKot(order, kdsStation)) toast.error('No items for this station');
   };
 
   const handleLateOrderAlarm = useCallback(() => {
@@ -864,13 +859,6 @@ export default function KitchenDashboardPage() {
           )}
         </section>
       </div>
-
-      <KotPrintSheet
-        order={printOrder}
-        restaurantName={user?.restaurant?.name}
-        branchName={user?.branch?.name}
-        station={kdsStation}
-      />
     </div>
   );
 }

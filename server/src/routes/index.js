@@ -22,12 +22,14 @@ import dataInspectionRoutes from './dataInspection.routes.js';
 import onboardingAndPlatformRoutes from './onboardingAndPlatform.routes.js';
 
 import extrasRoutes from './extras.routes.js';
+import deskRoutes from './desk.routes.js';
 import stockRoutes from './stock.routes.js';
 import shiftRoutes from './shift.routes.js';
 
 const router = Router();
 router.use('/shifts', shiftRoutes);
 router.use('/stock', stockRoutes);
+router.use('/desk', deskRoutes);
 router.use('/extras', extrasRoutes);
 
 router.use('/health', healthRoutes);
