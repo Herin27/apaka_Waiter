@@ -37,6 +37,9 @@ import AdminActivityLogsPage from './pages/AdminActivityLogsPage';
 import AdminAnalyticsPage from './pages/AdminAnalyticsPage';
 import BillDesk from './components/billing/BillDesk';
 import SetPasswordPage from './pages/SetPasswordPage';
+import SuperTemplatesPage from './pages/SuperTemplatesPage';
+import SuperDomainsPage from './pages/SuperDomainsPage';
+import SuperEarningsPage from './pages/SuperEarningsPage';
 import SuperHealthPage from './pages/SuperHealthPage';
 import SuperCompanyPage from './pages/SuperCompanyPage';
 import HelpPage from './pages/HelpPage';
@@ -113,6 +116,9 @@ export default function App() {
             }
           />
           <Route path="settings" element={<SuperSettingsPage />} />
+          <Route path="earnings" element={<SuperEarningsPage />} />
+          <Route path="templates" element={<SuperTemplatesPage />} />
+          <Route path="domains" element={<SuperDomainsPage />} />
           <Route path="health" element={<SuperHealthPage />} />
           <Route path="renewals" element={<SuperHealthPage />} />
           <Route path="company" element={<SuperCompanyPage />} />
