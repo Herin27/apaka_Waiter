@@ -41,15 +41,27 @@ export default function BillDesk() {
 
   const numbered = async () => (await api.post(`/desk/${id}/number`)).data.data.bill;
   const print = () => numbered().then(printBill).catch(fail);
-  const send = () => {
-    let n = phone.replace(/\D/g, '');
-    if (n.length === 10) n = `91${n}`;
-    if (n.length < 11) return toast.error('Enter the 10 digit mobile number');
+  const send = async () => {
+    const mobile = phone.replace(/\D/g, '').slice(-10);
+    if (mobile.length !== 10) return toast.error('Enter the 10 digit mobile number');
     // Open the tab at once, or the browser blocks it as a popup
     const tab = window.open('', '_blank');
-    return numbered()
-      .then((b) => { tab.location.href = `https://wa.me/${n}?text=${encodeURIComponent(billText(b))}`; })
-      .catch((e) => { tab?.close(); fail(e); });
+    try {
+      const full = await numbered();
+      const r = await api.post(`/desk/${id}/whatsapp`, { phone: mobile });
+      if (r.data.data.sent) {
+        tab?.close();
+        return toast.success('Bill sent on WhatsApp');
+      }
+      const url = `https://wa.me/91${mobile}?text=${encodeURIComponent(billText(full))}`;
+      if (tab) tab.location.href = url;
+      else window.location.href = url;
+      toast('Now press the Send button in WhatsApp');
+    } catch (e) {
+      tab?.close();
+      fail(e);
+    }
+    return undefined;
   };
   const pay = async () => {
     setBusy(true);

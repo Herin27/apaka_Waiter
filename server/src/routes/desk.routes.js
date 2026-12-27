@@ -66,6 +66,34 @@ router.post('/:id/number', asyncHandler(async (req, res) => {
   res.json({ success: true, data: { bill: await billFor(session) } });
 }));
 
+// Sends by itself only when the hotel has a WhatsApp Business API account
+router.post('/:id/whatsapp', asyncHandler(async (req, res) => {
+  const { WHATSAPP_TOKEN, WHATSAPP_PHONE_ID, WHATSAPP_TEMPLATE = 'bill_receipt', WHATSAPP_API_VERSION = 'v26.0' } = process.env;
+  if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) return res.json({ success: true, data: { sent: false } });
+  const phone = String(req.body.phone || '');
+  if (!/^\d{10}$/.test(phone)) throw new ApiError(400, 'Enter the 10 digit mobile number.');
+  const bill = await billFor(await findSession(req));
+  const reply = await fetch(`https://graph.facebook.com/${WHATSAPP_API_VERSION}/${WHATSAPP_PHONE_ID}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      to: `91${phone}`,
+      type: 'template',
+      template: {
+        name: WHATSAPP_TEMPLATE,
+        language: { code: 'en' },
+        components: [{ type: 'body', parameters: [bill.hotel.name, bill.invoiceNo || '-', bill.table, bill.total.toFixed(2)].map((text) => ({ type: 'text', text: String(text) })) }],
+      },
+    }),
+  });
+  if (!reply.ok) {
+    const info = await reply.json().catch(() => ({}));
+    throw new ApiError(502, `WhatsApp: ${info.error?.message || 'message not sent'}`);
+  }
+  res.json({ success: true, data: { sent: true } });
+}));
+
 router.post('/:id/pay', asyncHandler(async (req, res) => {
   const session = await findSession(req);
   const bill = await billFor(session);
