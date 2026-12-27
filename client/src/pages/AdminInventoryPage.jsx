@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Package, Plus, AlertTriangle, Trash2, Sliders } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
+import StockManager from '../components/common/StockManager';
 import RecipeEditor from '../components/common/RecipeEditor';
 import { Button, Badge, Input, Select, Modal, DataTable } from '../components/ui';
 
@@ -169,6 +170,7 @@ export default function AdminInventoryPage() {
       </div>
 
       <DataTable columns={columns} data={ingredients} loading={loading} />
+      <StockManager ingredients={ingredients} onChange={fetchInventory} />
       <RecipeEditor ingredients={ingredients} />
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Add Raw Ingredient">

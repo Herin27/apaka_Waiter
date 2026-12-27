@@ -1,4 +1,4 @@
-import { Order, Payment, TableSession, Ingredient, MenuItem, Customer, Feedback, ActivityLog, Shift, Table, User } from '../models/index.js';
+import { Order, Payment, TableSession, Ingredient, MenuItem, Customer, Feedback, ActivityLog, Shift, Table, User, Purchase, Supplier } from '../models/index.js';
 
 const IST = 'Asia/Kolkata';
 const day = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: IST });
@@ -82,6 +82,12 @@ export const REPORTS = {
       return { Item: m.name.en, Price: m.price, 'Food cost': food, Margin: r2(m.price - food), 'Food cost %': m.price ? r2((food / m.price) * 100) : 0 };
     });
   }],
+
+  purchases: ['Stock', 'Purchases and supplier dues', async (c) => {
+    const names = new Map((await Supplier.find(c.scope).lean()).map((s) => [String(s._id), s.name]));
+    return (await c.find(Purchase).lean()).map((p) => ({ Time: time(p.createdAt), Supplier: names.get(String(p.supplierId)), Bill: p.billNo, Items: p.lines.map((l) => `${l.name} ${l.qty}${l.unit}`).join(', '), Amount: p.total, Paid: p.paid, Due: r2(p.total - p.paid) }));
+  }],
+  variance: ['Stock', 'Stock variance (from counts)', async (c, range) => (await Ingredient.find(c.scope).lean()).flatMap((i) => i.movements.filter((m) => m.reason === 'Stock count' && m.at >= range.$gte && m.at <= range.$lte).map((m) => ({ Time: time(m.at), Ingredient: i.name, 'System stock': r2(m.balanceAfter - m.delta), Counted: m.balanceAfter, Difference: r2(m.delta), Unit: i.unit, 'Value ₹': r2(m.delta * i.costPerUnit), By: m.by })))],
 
   customers: ['Customers', 'Top customers (all time)', async (c) => (await Customer.find(c.scope.restaurantId ? { restaurantId: c.scope.restaurantId } : {}).sort({ totalSpent: -1 }).lean()).map((x) => ({ Name: x.name, Phone: x.phone, Visits: x.visitCount, Spent: x.totalSpent, Points: x.points }))],
   feedback: ['Customers', 'Feedback', async (c) => (await c.find(Feedback).lean()).map((f) => ({ Time: time(f.createdAt), Guest: f.guestName, Rating: f.rating, Food: f.foodRating, Service: f.serviceRating, Comment: f.comment }))],

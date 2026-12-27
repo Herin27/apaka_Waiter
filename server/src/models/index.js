@@ -29,3 +29,4 @@ export { Announcement } from './Announcement.js';
 export { SupportTicket } from './SupportTicket.js';
 export { MenuTemplate } from './MenuTemplate.js';
 export { Shift } from './Shift.js';
+export { Supplier, Purchase } from './Purchase.js';
