@@ -108,7 +108,6 @@ export function CancelHotel() {
   const { id } = useParams();
   const [reason, setReason] = useState('');
   const cancel = () => {
-    if (!window.confirm('Cancel this hotel’s account?')) return;
     superApi.post(`/super/restaurants/${id}/cancel`, { reason }).then(() => { toast.success('Hotel cancelled'); setReason(''); }).catch(fail);
   };
   return (

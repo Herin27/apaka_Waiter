@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { TeamList } from '../components/common/SuperMore';
 import { useState } from 'react';
 import { UserPlus, Settings } from 'lucide-react';
@@ -7,6 +8,7 @@ import { Button, Card, Input } from '../components/ui';
 import SuperTwoFactorSetupCard from './SuperTwoFactorSetupCard';
 
 export default function SuperSettingsPage() {
+  const onTeam = useLocation().pathname.endsWith('team');
   const superUser = useSuperAuthStore((s) => s.superUser);
   const isOwner = (superUser?.superRole || 'OWNER') === 'OWNER';
 
@@ -36,16 +38,18 @@ export default function SuperSettingsPage() {
       <Card glow className="p-5 flex items-center gap-3">
         <Settings className="h-5 w-5 text-accent" />
         <div>
-          <h1 className="text-lg font-extrabold text-white">Control Center Security &amp; Team</h1>
+          <h1 className="text-lg font-extrabold text-white">{onTeam ? 'Team' : 'Security settings'}</h1>
           <p className="text-xs text-zinc-400">
             Configure TOTP 2FA, backup codes, and HeryxStudio team roles
           </p>
         </div>
       </Card>
 
+      {!onTeam && (<>
       <SuperTwoFactorSetupCard />
+      </>)}
 
-      {isOwner && (
+      {onTeam && isOwner && (
         <Card className="p-6 space-y-4">
           <div className="flex items-center gap-2">
             <UserPlus className="h-4 w-4 text-accent" />
@@ -86,7 +90,7 @@ export default function SuperSettingsPage() {
           </form>
         </Card>
       )}
-      {isOwner && <TeamList />}
+      {onTeam && isOwner && <TeamList />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -19,6 +20,8 @@ import { Badge } from '../components/ui';
 const NAV_ITEMS = [
   { label: 'Overview', to: '/dashboard/super', icon: LayoutDashboard, end: true },
   { label: 'Hotels', to: '/dashboard/super/hotels', icon: Building2 },
+  { label: 'Hotel Health', to: '/dashboard/super/health', icon: LifeBuoy },
+  { label: 'Renewals', to: '/dashboard/super/renewals', icon: CreditCard },
   { label: 'Plans', to: '/dashboard/super/plans', icon: Layers },
   { label: 'Subscriptions & Billing', to: '/dashboard/super/billing', icon: CreditCard },
   { label: 'Support', to: '/dashboard/super/support', icon: LifeBuoy },
@@ -31,6 +34,7 @@ const NAV_ITEMS = [
 
 export default function SuperLayout() {
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
   const { superUser, logout } = useSuperAuthStore();
 
   const handleLogout = async () => {
@@ -43,6 +47,9 @@ export default function SuperLayout() {
       {/* Sidebar */}
       <aside className="w-full lg:w-64 shrink-0 bg-surface-1 border-b lg:border-b-0 lg:border-r border-border-subtle p-4 flex flex-col justify-between">
         <div className="space-y-5">
+          <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="lg:hidden w-full rounded-xl border border-border-subtle px-3 py-2 text-sm font-bold">
+            {menuOpen ? '✕ Close' : '☰ Menu'}
+          </button>
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-accent" />
@@ -56,7 +63,7 @@ export default function SuperLayout() {
             </div>
           </div>
 
-          <nav className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5">
+          <nav onClick={() => setMenuOpen(false)} className={`${menuOpen ? 'grid' : 'hidden'} grid-cols-2 sm:grid-cols-3 lg:grid lg:grid-cols-1 gap-1.5`}>
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}

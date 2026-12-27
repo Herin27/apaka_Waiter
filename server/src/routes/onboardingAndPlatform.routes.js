@@ -1,3 +1,4 @@
+import { Restaurant, Order } from '../models/index.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { Lead } from '../models/Lead.js';
 import { SupportTicket } from '../models/SupportTicket.js';
@@ -50,6 +51,29 @@ router.get('/announcements/active', protect, listActiveAnnouncementsForHotel);
 router.get('/support/tickets', protect, authorize('admin', 'superadmin'), asyncHandler(async (req, res) => {
   const tickets = req.user.restaurantId ? await SupportTicket.find({ restaurantId: req.user.restaurantId }).sort({ createdAt: -1 }).limit(30).lean() : [];
   res.json({ success: true, data: { tickets: tickets.map((t) => ({ ...t, replies: t.replies.filter((x) => !x.isInternal) })) } });
+}));
+router.get('/super/health', protectSuper, requireSuperRole('OWNER', 'FINANCE', 'SUPPORT'), asyncHandler(async (_req, res) => {
+  const start = new Date(`${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })}T00:00:00.000+05:30`);
+  const [restaurants, orders, tickets] = await Promise.all([
+    Restaurant.find({ isDeleted: { $ne: true } }).sort({ name: 1 }).lean(),
+    Order.aggregate([
+      { $match: { status: { $nin: ['CANCELLED', 'REJECTED'] } } },
+      { $group: { _id: '$restaurantId', lastOrder: { $max: '$createdAt' }, today: { $sum: { $cond: [{ $gte: ['$createdAt', start] }, 1, 0] } } } },
+    ]),
+    SupportTicket.aggregate([{ $match: { status: { $ne: 'RESOLVED' } } }, { $group: { _id: '$restaurantId', count: { $sum: 1 } } }]),
+  ]);
+  const byOrder = new Map(orders.map((o) => [String(o._id), o]));
+  const byTicket = new Map(tickets.map((t) => [String(t._id), t.count]));
+  const hotels = restaurants.map((x) => {
+    const dueDate = x.status === 'TRIAL' ? x.trialEndsAt : x.currentPeriodEnd || x.trialEndsAt;
+    const o = byOrder.get(String(x._id));
+    return {
+      id: x._id, name: x.name, status: x.status, plan: x.planCode, phone: x.ownerContact?.phone || '', dueDate,
+      daysLeft: dueDate ? Math.ceil((new Date(dueDate) - Date.now()) / 86400000) : null,
+      lastOrder: o?.lastOrder || null, ordersToday: o?.today || 0, openTickets: byTicket.get(String(x._id)) || 0,
+    };
+  });
+  res.json({ success: true, data: { hotels } });
 }));
 router.get('/super/leads', protectSuper, requireSuperRole('OWNER', 'SUPPORT'), asyncHandler(async (_req, res) => {
   res.json({ success: true, data: { leads: await Lead.find().sort({ createdAt: -1 }).limit(100).lean() } });

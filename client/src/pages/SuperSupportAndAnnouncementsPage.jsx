@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { AnnouncementList } from '../components/common/SuperMore';
 import { useCallback, useEffect, useState } from 'react';
 import { LifeBuoy, Megaphone, Send } from 'lucide-react';
@@ -6,6 +7,7 @@ import { superApi } from '../store/useSuperAuthStore';
 import { Button, Card, Badge, Input } from '../components/ui';
 
 export default function SuperSupportAndAnnouncementsPage() {
+  const onNews = useLocation().pathname.endsWith('announcements');
   const [tickets, setTickets] = useState([]);
   const [replyText, setReplyText] = useState({});
   const [annForm, setAnnForm] = useState({ title: '', message: '', level: 'INFO' });
@@ -50,6 +52,7 @@ export default function SuperSupportAndAnnouncementsPage() {
 
   return (
     <div className="space-y-6">
+      {onNews && (<>
       <Card glow className="p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Megaphone className="h-5 w-5 text-accent" />
@@ -85,7 +88,9 @@ export default function SuperSupportAndAnnouncementsPage() {
           </div>
         </form>
       </Card>
+      </>)}
 
+      {!onNews && (<>
       <div className="space-y-3">
         {tickets.map((t) => (
           <Card key={t._id} className="p-4 space-y-2.5 text-xs">
@@ -122,7 +127,9 @@ export default function SuperSupportAndAnnouncementsPage() {
           </Card>
         ))}
       </div>
-      <AnnouncementList />
+      </>)}
+
+      {onNews && <AnnouncementList />}
     </div>
   );
 }

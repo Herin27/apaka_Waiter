@@ -37,6 +37,7 @@ import AdminActivityLogsPage from './pages/AdminActivityLogsPage';
 import AdminAnalyticsPage from './pages/AdminAnalyticsPage';
 import BillDesk from './components/billing/BillDesk';
 import SetPasswordPage from './pages/SetPasswordPage';
+import SuperHealthPage from './pages/SuperHealthPage';
 import SuperCompanyPage from './pages/SuperCompanyPage';
 import HelpPage from './pages/HelpPage';
 import ParcelPage from './pages/ParcelPage';
@@ -112,6 +113,8 @@ export default function App() {
             }
           />
           <Route path="settings" element={<SuperSettingsPage />} />
+          <Route path="health" element={<SuperHealthPage />} />
+          <Route path="renewals" element={<SuperHealthPage />} />
           <Route path="company" element={<SuperCompanyPage />} />
         </Route>
 

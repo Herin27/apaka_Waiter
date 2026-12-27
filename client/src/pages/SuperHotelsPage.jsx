@@ -45,6 +45,7 @@ export default function SuperHotelsPage() {
   const [hotels, setHotels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
   const [planFilter, setPlanFilter] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
@@ -382,6 +383,8 @@ export default function SuperHotelsPage() {
     );
   };
 
+  const pages = Math.max(1, Math.ceil(hotels.length / 20));
+
   return (
     <div className="space-y-5">
       {/* Header & Filters */}
@@ -466,7 +469,7 @@ export default function SuperHotelsPage() {
             No hotels found yet. Click <strong>Add Hotel &amp; Credentials</strong> to onboard a hotel!
           </Card>
         ) : (
-          hotels.map((h) => (
+          hotels.slice((Math.min(page, pages) - 1) * 20, Math.min(page, pages) * 20).map((h) => (
             <Card key={h._id} className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
                 <input
@@ -541,6 +544,13 @@ export default function SuperHotelsPage() {
               </div>
             </Card>
           ))
+        )}
+        {pages > 1 && (
+          <div className="flex items-center justify-center gap-3 p-3 text-xs text-zinc-300">
+            <Button size="sm" disabled={page <= 1} onClick={() => setPage(Math.min(page, pages) - 1)}>Previous</Button>
+            Page {Math.min(page, pages)} of {pages}
+            <Button size="sm" disabled={page >= pages} onClick={() => setPage(Math.min(page, pages) + 1)}>Next</Button>
+          </div>
         )}
       </div>
 

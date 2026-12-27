@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { NewPlan } from '../components/common/SuperMore';
 import { useCallback, useEffect, useState } from 'react';
 import { CreditCard, Play, FileDown, CheckCircle, Plus, Sliders, Sparkles } from 'lucide-react';
@@ -8,6 +9,7 @@ import { formatCurrency } from '../utils/formatters';
 import { ALL_SCREENS } from '../utils/screenPermissions';
 
 export default function SuperBillingPage() {
+  const onPlans = useLocation().pathname.endsWith('plans');
   const [plans, setPlans] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [revenue, setRevenue] = useState(null);
@@ -138,7 +140,7 @@ export default function SuperBillingPage() {
         <div className="flex items-center gap-3">
           <CreditCard className="h-5 w-5 text-accent" />
           <div>
-            <h1 className="text-lg font-extrabold text-white">Packages, Screen Permissions &amp; Billing</h1>
+            <h1 className="text-lg font-extrabold text-white">{onPlans ? 'Plans and screen permissions' : 'Subscriptions and invoices'}</h1>
             <p className="text-xs text-zinc-400">
               One-time ₹12,000 setup + affordable monthly packages (₹499 / ₹999 / ₹1,999), invoices &amp; reminders
             </p>
@@ -160,6 +162,7 @@ export default function SuperBillingPage() {
         </div>
       </Card>
 
+      {!onPlans && (<>
       {revenue && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <Card className="p-4">
@@ -187,7 +190,9 @@ export default function SuperBillingPage() {
           </Card>
         </div>
       )}
+      </>)}
 
+      {onPlans && (<>
       {/* Packages & Screen Permissions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {plans.map((p) => (
@@ -236,7 +241,9 @@ export default function SuperBillingPage() {
           </Card>
         ))}
       </div>
+      </>)}
 
+      {!onPlans && (<>
       {/* Invoices List */}
       <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -301,6 +308,7 @@ export default function SuperBillingPage() {
           )}
         </div>
       </Card>
+      </>)}
 
       {/* Edit Package Modal */}
       <Modal
@@ -428,7 +436,7 @@ export default function SuperBillingPage() {
           </div>
         </form>
       </Modal>
-      <NewPlan />
+      {onPlans && <NewPlan />}
     </div>
   );
 }
