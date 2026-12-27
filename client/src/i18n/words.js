@@ -142,6 +142,34 @@ Parcel Order|પાર્સલ ઓર્ડર|पार्सल ऑर्ड�
 Search dish|વાનગી શોધો|डिश खोजें
 Coupon code|કૂપન કોડ|कूपन कोड
 Apply|લાગુ કરો|लागू करें
+Home|મુખ્ય પાનું|होम
+Waiter|વેઈટર|वेटर
+Counter|કાઉન્ટર|काउंटर
+Daily Work|રોજનું કામ|रोज़ का काम
+Setup|ગોઠવણી|सेटअप
+Help|મદદ|मदद
+New Parcel|નવું પાર્સલ|नया पार्सल
+Start your hotel|હોટલ શરૂ કરો|होटल शुरू करें
+Add menu|મેનૂ ઉમેરો|मेन्यू जोड़ें
+Add tables|ટેબલ ઉમેરો|टेबल जोड़ें
+Print QR codes|QR છાપો|QR छापें
+Add staff|સ્ટાફ ઉમેરો|स्टाफ़ जोड़ें
+Take a test order|ટેસ્ટ ઓર્ડર લો|टेस्ट ऑर्डर लें
+Money Collected|મળેલા પૈસા|मिले पैसे
+Busy Tables|ભરેલા ટેબલ|भरे टेबल
+Waiting for Payment|લેવાના બાકી|लेना बाकी
+Online / other|ઓનલાઇન / બીજું|ऑनलाइन / अन्य
+Tips included|ટીપ સહિત|टिप शामिल
+Needs attention|ધ્યાન આપો|ध्यान दें
+All good right now.|અત્યારે બધું બરાબર છે.|अभी सब ठीक है।
+tables want the bill|ટેબલને બિલ જોઈએ છે|टेबल को बिल चाहिए
+waiter calls not finished|વેઈટર કૉલ બાકી|वेटर कॉल बाकी
+orders late by more than 15 minutes|ઓર્ડર 15 મિનિટથી મોડા|ऑर्डर 15 मिनट से लेट
+items low in stock|વસ્તુનો સ્ટોક ઓછો|चीज़ों का स्टॉक कम
+Today’s top 5 dishes|આજની ટોપ 5 વાનગી|आज की टॉप 5 डिश
+No orders yet today.|આજે હજી ઓર્ડર નથી.|आज अभी कोई ऑर्डर नहीं।
+Retry|ફરી પ્રયાસ|फिर कोशिश
+Day Closing|દિવસનો હિસાબ|दिन का हिसाब
 Save|સેવ કરો|सेव करें
 Send|મોકલો|भेजें
 `;

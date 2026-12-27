@@ -1,3 +1,4 @@
+import LanguageSwitcher from '../components/common/LanguageSwitcher';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -36,31 +37,36 @@ import { getOfflineQueue, replayOfflineQueue } from '../utils/offlineQueue';
 import { computeEffectiveScreens } from '../utils/screenPermissions';
 import { cn } from '../utils/cn';
 
+const GROUPS = ['Daily Work', 'Reports', 'Setup'];
+const DAILY = ['Home', 'Waiter', 'Kitchen', 'Counter', 'Bills', 'Parcel'];
+const REPORTING = ['Reports', 'Analytics', 'Customers', 'Feedback', 'Activity Logs'];
+const groupOf = (label) => (DAILY.includes(label) ? 'Daily Work' : REPORTING.includes(label) ? 'Reports' : 'Setup');
+
 const NAV_ITEMS = [
   {
     key: 'waiter',
-    label: 'Waiter Floor',
+    label: 'Waiter',
     to: '/dashboard/waiter',
     icon: Utensils,
     roles: ['waiter', 'admin', 'superadmin'],
   },
   {
     key: 'kitchen',
-    label: 'Kitchen KDS',
+    label: 'Kitchen',
     to: '/dashboard/kitchen',
     icon: ChefHat,
     roles: ['kitchen', 'admin', 'superadmin'],
   },
   {
     key: 'cashier',
-    label: 'Cashier POS',
+    label: 'Counter',
     to: '/dashboard/cashier',
     icon: Receipt,
     roles: ['cashier', 'admin', 'superadmin'],
   },
   {
     key: 'admin',
-    label: 'Admin Overview',
+    label: 'Home',
     to: '/dashboard/admin',
     end: true,
     icon: LayoutDashboard,
@@ -201,7 +207,7 @@ export default function DashboardLayout() {
   const [queuedCount, setQueuedCount] = useState(0);
 
   const { user, logout } = useAuthStore();
-  const { soundEnabled, toggleSound, socketConnected, language, setLanguage } = useUIStore();
+  const { soundEnabled, toggleSound, socketConnected } = useUIStore();
 
   const effectiveScreens = user
     ? Array.isArray(user.allowedScreens) && user.allowedScreens.length > 0
@@ -238,12 +244,6 @@ export default function DashboardLayout() {
       window.removeEventListener('online', handleOnline);
     };
   }, []);
-
-  const handleLanguageToggle = () => {
-    const nextLang = language === 'hi' ? 'en' : 'hi';
-    setLanguage(nextLang);
-    i18n.changeLanguage(nextLang);
-  };
 
   const handleToggleSound = () => {
     unlockAudio();
@@ -285,7 +285,10 @@ export default function DashboardLayout() {
           </div>
 
           <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-10rem)]">
-            {allowedNav.map((item) => {
+            {GROUPS.filter((group) => allowedNav.some((item) => groupOf(item.label) === group)).map((group) => (
+              <div key={group} className="space-y-1">
+                <p className="px-3.5 pt-3 text-[10px] font-bold uppercase tracking-wider text-zinc-500">{group}</p>
+            {allowedNav.filter((item) => groupOf(item.label) === group).map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink
@@ -307,6 +310,8 @@ export default function DashboardLayout() {
                 </NavLink>
               );
             })}
+              </div>
+            ))}
           </nav>
         </div>
 
@@ -344,13 +349,8 @@ export default function DashboardLayout() {
               </span>
             )}
 
-            <button
-              type="button"
-              onClick={handleLanguageToggle}
-              className="h-9 rounded-xl bg-surface-2 hover:bg-surface-3 border border-border-subtle px-2.5 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer"
-            >
-              {language === 'hi' ? 'हिं / EN' : 'EN / हिं'}
-            </button>
+            <style>{'.lang-float{display:none}'}</style>
+            <LanguageSwitcher inline />
 
             <div
               className="flex items-center gap-2 rounded-xl bg-surface-2 border border-border-subtle px-3 py-1.5 text-xs"

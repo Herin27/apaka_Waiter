@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { TableSession, Order, Payment, Restaurant, Table } from '../models/index.js';
+import { MenuItem, User, Ingredient, WaiterCall, TableSession, Order, Payment, Restaurant, Table } from '../models/index.js';
 import { Counter } from '../models/Counter.js';
 import { protect, authorize, branchScope } from '../middleware/auth.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -54,6 +54,48 @@ router.get('/', asyncHandler(async (req, res) => {
   const sessions = await TableSession.find({ ...req.scopeFilter, status: 'OPEN' }).populate('tableId', 'name section');
   const bills = (await Promise.all(sessions.map(billFor))).filter((b) => b.items.length);
   res.json({ success: true, data: { bills } });
+}));
+
+// Everything the owner's home screen needs, for today (India time)
+router.get('/home', authorize('admin', 'superadmin'), asyncHandler(async (req, res) => {
+  const scope = req.scopeFilter;
+  const start = new Date(`${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })}T00:00:00.000+05:30`);
+  const [orders, payments, sessions, calls, stock, menu, tables, staff, anyOrder] = await Promise.all([
+    Order.find({ ...scope, createdAt: { $gte: start }, status: { $nin: ['CANCELLED', 'REJECTED'] } }).lean(),
+    Payment.find({ ...scope, status: 'COMPLETED', paidAt: { $gte: start } }).lean(),
+    TableSession.find({ ...scope, status: 'OPEN' }).populate('tableId', 'name section'),
+    WaiterCall.countDocuments({ ...scope, status: { $ne: 'RESOLVED' }, createdAt: { $gte: start } }),
+    Ingredient.find(scope).select('currentStock lowStockThreshold').lean(),
+    MenuItem.exists(scope),
+    Table.exists({ ...scope, section: { $ne: 'Parcel' } }),
+    User.countDocuments({ ...scope }),
+    Order.exists(scope),
+  ]);
+  const bills = (await Promise.all(sessions.map(billFor))).filter((b) => b.items.length);
+  const methods = { CASH: 0, UPI: 0, CARD: 0, OTHER: 0 };
+  for (const p of payments) {
+    const key = p.method in methods ? p.method : 'OTHER';
+    methods[key] = r2(methods[key] + p.amount);
+  }
+  const dishes = new Map();
+  for (const o of orders) {
+    for (const i of o.items) {
+      if (!['CANCELLED', 'REJECTED'].includes(i.status)) dishes.set(i.name, (dishes.get(i.name) || 0) + i.qty);
+    }
+  }
+  res.json({ success: true, data: {
+    collected: sum(payments, (p) => p.amount),
+    tips: sum(payments, (p) => p.tipAmount),
+    methods,
+    orders: orders.length,
+    waiting: sum(bills, (b) => b.due),
+    billsWaiting: bills.filter((b) => b.request).length,
+    calls,
+    late: orders.filter((o) => ['PLACED', 'CONFIRMED', 'PREPARING'].includes(o.status) && Date.now() - new Date(o.createdAt) > 15 * 60000).length,
+    lowStock: stock.filter((i) => i.currentStock <= i.lowStockThreshold).length,
+    top: [...dishes].map(([name, qty]) => ({ name, qty })).sort((a, b) => b.qty - a.qty).slice(0, 5),
+    setup: { menu: Boolean(menu), tables: Boolean(tables), staff: staff > 1, order: Boolean(anyOrder) },
+  } });
 }));
 
 // Gives the bill a running number the first time it is printed or sent

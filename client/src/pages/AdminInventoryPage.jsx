@@ -2,10 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Package, Plus, AlertTriangle, Trash2, Sliders } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
+import { useAuthStore } from '../store/useAuthStore';
 import StockManager from '../components/common/StockManager';
 import { Button, Badge, Input, Select, Modal, DataTable } from '../components/ui';
 
 export default function AdminInventoryPage() {
+  const isAdmin = useAuthStore((st) => ['admin', 'superadmin'].includes(st.user?.role));
   const [ingredients, setIngredients] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -139,9 +141,9 @@ export default function AdminInventoryPage() {
             <Sliders className="h-3.5 w-3.5 text-accent" />
             Restock / Wastage
           </Button>
-          <Button size="sm" variant="danger" onClick={() => handleDelete(row._id)}>
+          {isAdmin && <Button size="sm" variant="danger" onClick={() => handleDelete(row._id)}>
             <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          </Button>}
         </div>
       ),
     },
@@ -157,19 +159,21 @@ export default function AdminInventoryPage() {
           <div>
             <h1 className="text-lg font-extrabold text-white">My Kitchen Stock</h1>
             <p className="text-xs text-zinc-400">
-              Start here: add your items, then buy stock, then set dish recipes
+              {isAdmin ? 'Start here: add your items, then buy stock, then set dish recipes' : 'See stock and update what was used or wasted'}
             </p>
           </div>
         </div>
 
+        {isAdmin && (
         <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
           <Plus className="h-4 w-4" />
           Add New Item
         </Button>
+        )}
       </div>
 
       <DataTable columns={columns} data={ingredients} loading={loading} />
-      <StockManager ingredients={ingredients} onChange={fetchInventory} />
+      {isAdmin && <StockManager ingredients={ingredients} onChange={fetchInventory} />}
 
       <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Add Raw Ingredient">
         <form onSubmit={handleCreateIngredient} className="space-y-4">

@@ -382,7 +382,7 @@ export default function WaiterDashboardPage() {
     });
   }, [orders, activeStatusFilter, activeSearch]);
 
-  const branchName = user?.branch?.name || 'Demo Cafe Branch';
+  const branchName = user?.branch?.name || user?.restaurant?.name || '';
   const autoConfirmSeconds = user?.restaurant?.settings?.autoConfirmSeconds || 0;
 
   const itemAllergenMap = useMemo(() => {

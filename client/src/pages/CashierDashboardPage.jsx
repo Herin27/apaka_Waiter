@@ -343,7 +343,7 @@ export default function CashierDashboardPage() {
           {[
             { id: 'pos', label: 'POS Billing' },
             { id: 'payments', label: 'Payments & Refunds' },
-            { id: 'zreport', label: 'Daily Z-Report' },
+            { id: 'zreport', label: 'Day Closing' },
           ].map((t) => (
             <button
               key={t.id}
