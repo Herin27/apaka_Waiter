@@ -3,11 +3,9 @@ import mongoose from "mongoose";
 
 const tenantStorage = new AsyncLocalStorage();
 
-// Fallback store for async continuations when Express exits a synchronous als.run callback
-let fallbackStore = null;
 
 export const getTenantStore = () => {
-  return tenantStorage.getStore() || fallbackStore || null;
+  return tenantStorage.getStore() || null;
 };
 
 export const getCurrentRestaurantId = () => {
@@ -20,6 +18,12 @@ export const isTenantBypassed = () => {
   return Boolean(store?.bypassTenantScope);
 };
 
+// A database query only starts when awaited, so start it here while the tenant is still set
+const runIn = (store, fn) => tenantStorage.run(store, () => {
+  const result = fn();
+  return typeof result?.exec === 'function' ? result.exec() : result;
+});
+
 export const runWithTenant = (restaurantId, fn, extra = {}) => {
   const normalizedId = restaurantId ? String(restaurantId) : null;
   const store = {
@@ -27,8 +31,7 @@ export const runWithTenant = (restaurantId, fn, extra = {}) => {
     bypassTenantScope: false,
     ...extra,
   };
-  fallbackStore = store;
-  return tenantStorage.run(store, fn);
+  return runIn(store, fn);
 };
 
 export const withoutTenantScope = (fn) => {
@@ -36,7 +39,7 @@ export const withoutTenantScope = (fn) => {
     restaurantId: null,
     bypassTenantScope: true,
   };
-  return tenantStorage.run(bypassStore, fn);
+  return runIn(bypassStore, fn);
 };
 
 export const setActiveTenantOnRequest = (restaurantId) => {
@@ -44,7 +47,6 @@ export const setActiveTenantOnRequest = (restaurantId) => {
     restaurantId: restaurantId ? String(restaurantId) : null,
     bypassTenantScope: false,
   };
-  fallbackStore = nextStore;
   const store = tenantStorage.getStore();
   if (store) {
     store.restaurantId = nextStore.restaurantId;

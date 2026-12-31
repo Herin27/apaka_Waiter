@@ -54,7 +54,7 @@ export default function AdminDashboardPage() {
     [data.billsWaiting, 'tables want the bill', '/dashboard/bills'],
     [data.calls, 'waiter calls not finished', '/dashboard/waiter'],
     [data.late, 'orders late by more than 15 minutes', '/dashboard/kitchen'],
-    [data.lowStock, 'items low in stock', '/dashboard/inventory'],
+    [data.lowStock, 'items low in stock', '/dashboard/admin/inventory'],
   ].filter(([n]) => n > 0);
   const setup = [
     ['Add menu', data.setup.menu, '/dashboard/admin/menu'],

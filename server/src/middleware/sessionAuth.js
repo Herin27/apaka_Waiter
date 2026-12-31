@@ -1,14 +1,15 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { TableSession } from "../models/index.js";
+import { enforceTenantStatus } from "./enforceTenantStatus.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import {
-  setActiveTenantOnRequest,
+  runWithTenant,
   withoutTenantScope,
 } from "../context/tenantContext.js";
 
-export const requireCustomerSession = asyncHandler(async (req, _res, next) => {
+export const requireCustomerSession = asyncHandler(async (req, res, next) => {
   let token = null;
 
   if (req.headers["x-session-token"]) {
@@ -70,7 +71,5 @@ export const requireCustomerSession = asyncHandler(async (req, _res, next) => {
 
   req.session = session;
   req.guest = guest;
-  setActiveTenantOnRequest(session.restaurantId);
-
-  next();
+  return runWithTenant(session.restaurantId, () => enforceTenantStatus(req, res, next));
 });

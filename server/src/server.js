@@ -11,6 +11,7 @@ import { env } from './config/env.js';
 import { connectDB } from './config/db.js';
 import { initSocket } from './sockets/index.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
+import { isAllowedOrigin, escapeSearch, strongPasswords, accountLimiter, warnWeakSecrets } from './middleware/security.js';
 import { sanitizeXss } from './middleware/sanitizeXss.js';
 import { enforceTenantStatus } from './middleware/enforceTenantStatus.js';
 import { attachImpersonationContext } from './middleware/impersonationGuard.js';
@@ -25,6 +26,7 @@ import v1Routes from './routes/index.js';
 
 const app = express();
 app.set('trust proxy', 1);
+warnWeakSecrets();
 const httpServer = http.createServer(app);
 
 initSocket(httpServer);
@@ -50,25 +52,8 @@ const normalizeOrigin = (u) => String(u || '').trim().replace(/\/+$/, '');
 
 app.use(
   cors({
-    origin: (origin, callback) => {
-      const cleanOrigin = normalizeOrigin(origin);
-      const allowedExact = new Set([
-        normalizeOrigin(env.CLIENT_URL),
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
-      ].filter(Boolean));
-
-      if (
-        !cleanOrigin ||
-        allowedExact.has(cleanOrigin) 
-      ) {
-        callback(null, true);
-      } else {
-        callback(new Error(`Not allowed by CORS policy: ${origin}`));
-      }
-    },
+    origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
   })
 );
 
@@ -85,6 +70,8 @@ app.use(
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(mongoSanitize({ replaceWith: '_' }));
 app.use(sanitizeXss);
+app.use(escapeSearch);
+app.use('/api', accountLimiter, strongPasswords);
 app.use(cookieParser());
 
 app.use((req, _res, next) => {

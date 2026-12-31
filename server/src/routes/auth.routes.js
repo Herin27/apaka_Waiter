@@ -21,7 +21,7 @@ router.post('/set-password', loginLimiter, asyncHandler(async (req, res) => {
   const passwordHash = await bcrypt.hash(String(password), 12);
   const user = await withoutTenantScope(() => User.findOneAndUpdate(
     { passwordSetupHash: hashToken(token), passwordSetupExpires: { $gt: new Date() } },
-    { $set: { passwordHash }, $unset: { passwordSetupHash: 1, passwordSetupExpires: 1 } }
+    { $set: { passwordHash, passwordChangedAt: new Date() }, $unset: { passwordSetupHash: 1, passwordSetupExpires: 1 } }
   ));
   if (!user) throw new ApiError(400, 'This link is used or expired. Ask for a new one.');
   res.json({ success: true });

@@ -1,3 +1,4 @@
+import { getCachedRestaurantStatus } from "../services/tenantStatusCache.service.js";
 import jwt from "jsonwebtoken";
 import { nanoid } from "nanoid";
 import { env } from "../config/env.js";
@@ -68,6 +69,16 @@ export const getPublicMenuByQr = asyncHandler(async (req, res, next) => {
         "Invalid or expired table QR code. Please scan again or ask staff.",
       ),
     );
+  }
+
+  // A suspended hotel must not take orders through its QR codes
+  const tenant = await getCachedRestaurantStatus(branch.restaurantId);
+  if (["SUSPENDED", "CANCELLED"].includes(tenant?.effectiveStatus)) {
+    return res.status(403).json({
+      success: false,
+      code: "TENANT_SUSPENDED",
+      message: "Online ordering is temporarily unavailable. Please ask the staff to take your order.",
+    });
   }
 
   return runWithTenant(branch.restaurantId, async () => {
@@ -142,6 +153,16 @@ export const startTableSession = asyncHandler(async (req, res, next) => {
   );
   if (!table) {
     return next(new ApiError(401, "Invalid or expired table QR code."));
+  }
+
+  // A suspended hotel must not take orders through its QR codes
+  const tenant = await getCachedRestaurantStatus(branch.restaurantId);
+  if (["SUSPENDED", "CANCELLED"].includes(tenant?.effectiveStatus)) {
+    return res.status(403).json({
+      success: false,
+      code: "TENANT_SUSPENDED",
+      message: "Online ordering is temporarily unavailable. Please ask the staff to take your order.",
+    });
   }
 
   return runWithTenant(branch.restaurantId, async () => {

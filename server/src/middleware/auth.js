@@ -1,11 +1,12 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { User } from "../models/index.js";
+import { enforceTenantStatus } from "./enforceTenantStatus.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { runWithTenant, withoutTenantScope } from "../context/tenantContext.js";
 
-export const protect = asyncHandler(async (req, _res, next) => {
+export const protect = asyncHandler(async (req, res, next) => {
   let token = null;
 
   if (req.cookies && req.cookies.aw_token) {
@@ -50,6 +51,11 @@ export const protect = asyncHandler(async (req, _res, next) => {
     );
   }
 
+  // Tokens made before the last password change are no longer valid
+  if (user.passwordChangedAt && decoded.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+    return next(new ApiError(401, "Password was changed. Please log in again."));
+  }
+
   req.user = user;
 
   if (user.role === "superadmin") {
@@ -62,7 +68,8 @@ export const protect = asyncHandler(async (req, _res, next) => {
     );
   }
 
-  return runWithTenant(user.restaurantId, () => next());
+  // Checked here because only now do we know which hotel is calling
+  return runWithTenant(user.restaurantId, () => enforceTenantStatus(req, res, next));
 });
 
 export const authorize = (...roles) => {

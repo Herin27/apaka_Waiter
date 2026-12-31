@@ -13,11 +13,11 @@ let hotelA = {};
 let hotelB = {};
 
 beforeAll(async () => {
-  const uri = process.env.TEST_MONGO_URI || process.env.MONGO_URI;
+  const uri = process.env.TEST_MONGO_URI;
   if (!uri) throw new Error('Set TEST_MONGO_URI or MONGO_URI');
 
   if (mongoose.connection.readyState === 0) {
-    await mongoose.connect(uri, { tls: true, serverSelectionTimeoutMS: 20000, family: 4 });
+    await mongoose.connect(uri, { tls: uri.startsWith("mongodb+srv"), serverSelectionTimeoutMS: 20000, family: 4 });
   }
 
   await new Promise((resolve) => {

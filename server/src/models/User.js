@@ -38,6 +38,7 @@ const userSchema = new mongoose.Schema(
     twoFactorTempSecret: { type: String, default: '', select: false },
     twoFactorBackupCodes: { type: [String], default: [], select: false },
     isActive: { type: Boolean, default: true },
+    passwordChangedAt: { type: Date },
     passwordSetupHash: { type: String, select: false },
     passwordSetupExpires: { type: Date, select: false },
     assignedTables: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Table' }],
@@ -46,5 +47,10 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.plugin(tenantScopePlugin);
+
+userSchema.pre('save', function (next) {
+  if (!this.isNew && this.isModified('passwordHash')) this.passwordChangedAt = new Date();
+  next();
+});
 
 export const User = mongoose.model('User', userSchema);

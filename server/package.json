@@ -15,7 +15,8 @@
     "e2e": "node scripts/e2e-flow.js",
     "test": "vitest run",
     "test:isolation": "vitest run tests/isolation/tenantIsolation.test.js",
-    "test:suspension": "vitest run tests/suspension/suspensionEnforcement.test.js"
+    "test:suspension": "vitest run tests/suspension/suspensionEnforcement.test.js",
+    "new-secrets": "node scripts/new-secrets.js"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
